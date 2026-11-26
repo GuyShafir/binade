@@ -1,0 +1,33 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--google--gemma-4-E4B-it/snapshots/ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "repo_id": "google/gemma-4-E4B-it",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2"
+ },
+ "git": {
+  "commit": "1aa16c1ae4bf16b5097fa5fd4c53b6952df5eb94",
+  "dirty": false
+ },
+ "args": {
+  "model": "google/gemma-4-E4B-it",
+  "revision": "None",
+  "sample": "0",
+  "out": "None"
+ },
+ "linear_tensors": 379,
+ "weights_sampled": 4027842560,
+ "linear_weights": 4027842560,
+ "bits_per_weight": {
+  "H(word)": 10.539376277253625,
+  "H(exp)": 2.6112900108467736,
+  "H(sign|exp)": 0.9999986970999483,
+  "H(mant|exp)": 6.928118616754168,
+  "H(exp|left)": 2.6069897090485394,
+  "H(exp|above)": 2.609318695691064,
+  "H(word|left exp)": 10.533481301109713
+ },
+ "file_bits_per_weight_linear": 10.753573327354681,
+ "gap_to_zero_order_floor": 0.21419705010105616,
+ "context_gain_exp_left": 0.004300301798234152,
+ "context_gain_exp_above": 0.0019713151557096964
+}

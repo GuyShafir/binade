@@ -1,0 +1,35 @@
+{
+ "packed": "models/Llama-3.1-8B-Instruct-binade",
+ "source": "unsloth/Llama-3.1-8B-Instruct",
+ "device": "cuda",
+ "torch": "2.15.0+cu132",
+ "platform": "Linux-6.8.0-1074-gcp-x86_64-with-glibc2.35",
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "packed_bytes": 10766652080,
+ "source_bytes": 16060556376,
+ "cold": false,
+ "gpu_decode": true,
+ "rounds": [
+  {
+   "source_s": 41.82334773299999,
+   "binade_s": 38.178707736000035
+  },
+  {
+   "source_s": 1.3784656139999925,
+   "binade_s": 8.03048954999997
+  },
+  {
+   "source_s": 1.3142505509999864,
+   "binade_s": 8.015525053000033
+  }
+ ],
+ "model_class": "LlamaForCausalLM",
+ "tensors": 291,
+ "same_names": true,
+ "tensors_differing": 0,
+ "values_compared": 8030261248,
+ "generation_tokens": 64,
+ "generation_identical": true,
+ "source_s": 1.3784656139999925,
+ "binade_s": 8.03048954999997
+}

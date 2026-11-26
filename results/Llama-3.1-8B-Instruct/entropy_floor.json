@@ -1,0 +1,33 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots/4699cc75b550f9c6f3173fb80f4703b62d946aa5",
+  "repo_id": "unsloth/Llama-3.1-8B-Instruct",
+  "revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5"
+ },
+ "git": {
+  "commit": "1aa16c1ae4bf16b5097fa5fd4c53b6952df5eb94",
+  "dirty": false
+ },
+ "args": {
+  "model": "unsloth/Llama-3.1-8B-Instruct",
+  "revision": "None",
+  "sample": "0",
+  "out": "None"
+ },
+ "linear_tensors": 224,
+ "weights_sampled": 6979321856,
+ "linear_weights": 6979321856,
+ "bits_per_weight": {
+  "H(word)": 10.422760090833737,
+  "H(exp)": 2.5822058699776087,
+  "H(sign|exp)": 0.9999993787200929,
+  "H(mant|exp)": 6.840566371997072,
+  "H(exp|left)": 2.5805577292070483,
+  "H(exp|above)": 2.5798303430051486,
+  "H(word|left exp)": 10.4204734495477
+ },
+ "file_bits_per_weight_linear": 10.725351980099312,
+ "gap_to_zero_order_floor": 0.30259188926557457,
+ "context_gain_exp_left": 0.0016481407705604134,
+ "context_gain_exp_above": 0.002375526972460129
+}

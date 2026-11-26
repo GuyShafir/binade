@@ -6,7 +6,7 @@
  },
  "packed": "models/gemma-4-12B-it-binade-v2",
  "git": {
-  "commit": "9e51bc3e949ae598cafd4b3dddd3cdabb4e38077",
+  "commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
   "dirty": false
  },
  "mlx": "0.32.2",
@@ -40,9 +40,9 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 16.931121143999917,
-   "gen_s": 78.31357893799986,
-   "peak_gb": 28.981538448
+   "windows_s": 14.206807064999339,
+   "gen_s": 77.620070682,
+   "peak_gb": 28.170465464
   },
   "binade": {
    "positions": 16352,
@@ -54,9 +54,9 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 19.586467567,
-   "gen_s": 81.89988120200042,
-   "peak_gb": 21.066186936
+   "windows_s": 19.208234441999593,
+   "gen_s": 84.43125757600046,
+   "peak_gb": 30.866773384
   },
   "q8": {
    "positions": 16352,
@@ -68,9 +68,9 @@
    "generations_identical": 0,
    "tokens_identical": 0.225830078125,
    "mean_first_divergence": 14.366666666666667,
-   "windows_s": 29.68994392500008,
-   "gen_s": 52.588026869999794,
-   "peak_gb": 17.360178888
+   "windows_s": 12.08973030999914,
+   "gen_s": 51.55076952500076,
+   "peak_gb": 16.35459092
   }
  }
 }

@@ -6,7 +6,7 @@
  },
  "packed": "models/Llama-3.1-8B-Instruct-binade",
  "git": {
-  "commit": "4d2376c8c5410335c626e7a2121769e4c202bea5",
+  "commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
   "dirty": false
  },
  "mlx": "0.32.2",
@@ -40,8 +40,8 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 15.415668594999943,
-   "gen_s": 47.98743955500004,
+   "windows_s": 11.16734639599963,
+   "gen_s": 46.53219424799954,
    "peak_gb": 18.24585572
   },
   "binade": {
@@ -54,8 +54,8 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 15.854011247999892,
-   "gen_s": 48.27745763700011,
+   "windows_s": 10.07831361100034,
+   "gen_s": 49.90223997500016,
    "peak_gb": 23.92622268
   },
   "q8": {
@@ -68,8 +68,8 @@
    "generations_identical": 0,
    "tokens_identical": 0.388671875,
    "mean_first_divergence": 27.703703703703702,
-   "windows_s": 25.685553431000017,
-   "gen_s": 28.84649742600004,
+   "windows_s": 24.440687543999957,
+   "gen_s": 28.885478557999704,
    "peak_gb": 10.63375156
   }
  }

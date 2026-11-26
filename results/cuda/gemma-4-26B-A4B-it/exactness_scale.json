@@ -6,7 +6,7 @@
  },
  "packed": "models/gemma-4-26B-A4B-it-binade",
  "git": {
-  "commit": "9e51bc3e949ae598cafd4b3dddd3cdabb4e38077",
+  "commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
   "dirty": false
  },
  "mlx": "0.32.2",
@@ -40,9 +40,9 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 18.172827996999786,
-   "gen_s": 43.33207452800025,
-   "peak_gb": 54.026418632
+   "windows_s": 18.24223303299914,
+   "gen_s": 43.060846630000015,
+   "peak_gb": 53.143759824
   },
   "binade": {
    "positions": 16352,
@@ -54,23 +54,23 @@
    "generations_identical": 32,
    "tokens_identical": 1.0,
    "mean_first_divergence": null,
-   "windows_s": 23.31533955299983,
-   "gen_s": 55.30364934900035,
-   "peak_gb": 41.065669928
+   "windows_s": 22.889410379000765,
+   "gen_s": 63.26543623999896,
+   "peak_gb": 42.21276792
   },
   "q8": {
    "positions": 16352,
    "positions_bit_identical": 0,
-   "argmax_agreement": 0.7718933463796478,
-   "perplexity": 16741.213007370905,
-   "max_abs_target_logprob_diff": 32.85749816894531,
+   "argmax_agreement": 0.7727495107632094,
+   "perplexity": 16696.371352350852,
+   "max_abs_target_logprob_diff": 32.641387939453125,
    "generations": 32,
    "generations_identical": 0,
-   "tokens_identical": 0.19189453125,
-   "mean_first_divergence": 8.5,
-   "windows_s": 51.36888475299975,
-   "gen_s": 40.43861636800011,
-   "peak_gb": 30.808795872
+   "tokens_identical": 0.1689453125,
+   "mean_first_divergence": 5.533333333333333,
+   "windows_s": 42.74360190200059,
+   "gen_s": 40.079515861998516,
+   "peak_gb": 29.803207904
   }
  }
 }

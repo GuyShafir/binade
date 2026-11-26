@@ -1,0 +1,35 @@
+{
+ "packed": "models/Qwen3.5-4B-binade",
+ "source": "Qwen/Qwen3.5-4B",
+ "device": "cpu",
+ "torch": "2.15.0",
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "gpu": "arm",
+ "packed_bytes": 6270982000,
+ "source_bytes": 9319828096,
+ "cold": false,
+ "gpu_decode": true,
+ "rounds": [
+  {
+   "source_s": 0.25258937501348555,
+   "binade_s": 4.503674541832879
+  },
+  {
+   "source_s": 0.20412687514908612,
+   "binade_s": 2.7044589170254767
+  },
+  {
+   "source_s": 0.16982954205013812,
+   "binade_s": 2.14039249997586
+  }
+ ],
+ "model_class": "Qwen3_5ForConditionalGeneration",
+ "tensors": 724,
+ "same_names": true,
+ "tensors_differing": 0,
+ "values_compared": 5174964736,
+ "generation_tokens": 32,
+ "generation_identical": true,
+ "source_s": 0.20412687514908612,
+ "binade_s": 2.7044589170254767
+}

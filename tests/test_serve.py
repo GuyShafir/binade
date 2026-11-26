@@ -21,11 +21,11 @@ def _with_tokenizer(src):
     return src
 
 
-def _provider(model):
+def _provider(model, draft=None):
     import mlx_lm.server as server
 
     server.load = serve.load
-    args = Namespace(model=str(model), adapter_path=None, draft_model=None, trust_remote_code=False, chat_template=None,
+    args = Namespace(model=str(model), adapter_path=None, draft_model=draft, trust_remote_code=False, chat_template=None,
                      use_default_chat_template=False, pipeline=False)
     return server.ModelProvider(args)
 
@@ -54,3 +54,28 @@ def test_adapter_refused_on_pack(tmp_path):
     pack_model(src, out, log=lambda *_: None)
     with pytest.raises(ValueError, match="adapters"):
         serve.load(str(out), adapter_path=str(tmp_path))
+
+
+def test_self_draft_in_provider(tmp_path):
+    """--draft-model self: the provider's draft is a 4-bit copy built from the loaded pack."""
+    src = _with_tokenizer(_tiny_llama(tmp_path, True))
+    out = tmp_path / "packed"
+    pack_model(src, out, log=lambda *_: None)
+    p = _provider(out, draft="self")
+    p.load("default_model", None, "default_model")
+    assert p.draft_model is not None and "QuantizedLinear" in {type(m).__name__ for _, m in p.draft_model.named_modules()}
+    assert p.is_batchable is False  # mlx-lm serves speculative requests one at a time
+    from mlx_lm.generate import speculative_generate_step
+
+    prompt = mx.array([1, 5, 77, 300, 42, 511, 0, 9])
+    a = [int(t) for t, _ in generate_step(prompt, p.model, max_tokens=12)]
+    b = [int(t) for t, _, _ in speculative_generate_step(prompt, p.model, p.draft_model, num_draft_tokens=3, max_tokens=12)]
+    assert a == b
+
+
+def test_self_draft_needs_a_pack_first(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(serve, "_last_pack", None)
+    with pytest.raises(ValueError, match="loaded first"):
+        serve.load("self")

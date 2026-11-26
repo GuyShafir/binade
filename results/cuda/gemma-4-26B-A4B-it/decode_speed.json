@@ -5,7 +5,7 @@
   "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
  },
  "git": {
-  "commit": "9e51bc3e949ae598cafd4b3dddd3cdabb4e38077",
+  "commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
   "dirty": false
  },
  "args": {
@@ -13,50 +13,50 @@
   "packed": "models/gemma-4-26B-A4B-it-binade",
   "runs": "3",
   "tokens": "256",
-  "cooldown": "60",
+  "cooldown": "20.0",
   "out": "results/cuda/gemma-4-26B-A4B-it",
   "models": "bf16,binade_r4"
  },
  "median_tok_s": {
-  "bf16": 132.32649359759617,
-  "binade_r4": 133.02914308669796
+  "bf16": 132.27534388272952,
+  "binade_r4": 133.7636243700625
  },
- "speedup": 1.0053099683215256,
+ "speedup": 1.0112513824847995,
  "identical_ids_all_runs": true,
  "q8_ids_identical_to_reference": null,
  "runs": {
   "bf16": [
    {
-    "tok_s": 134.36846208677625,
-    "median_ms": 7.4280300000282296,
+    "tok_s": 132.00489569818032,
+    "median_ms": 7.564379000541521,
     "peak_gb": 51.942573976
    },
    {
-    "tok_s": 132.32649359759617,
-    "median_ms": 7.550180000180262,
+    "tok_s": 132.27534388272952,
+    "median_ms": 7.553379999990284,
     "peak_gb": 51.942573976
    },
    {
-    "tok_s": 132.29682132264858,
-    "median_ms": 7.551130000138073,
+    "tok_s": 132.30768238081333,
+    "median_ms": 7.544659999439318,
     "peak_gb": 51.942573976
    }
   ],
   "binade_r4": [
    {
-    "tok_s": 135.08588484028718,
-    "median_ms": 7.386530000076164,
-    "peak_gb": 40.029556512
+    "tok_s": 133.78969463380085,
+    "median_ms": 7.4591399998098495,
+    "peak_gb": 39.082159784
    },
    {
-    "tok_s": 133.01486257686597,
-    "median_ms": 7.510309999815945,
-    "peak_gb": 40.029556512
+    "tok_s": 133.7636243700625,
+    "median_ms": 7.465440000487433,
+    "peak_gb": 39.082159784
    },
    {
-    "tok_s": 133.02914308669796,
-    "median_ms": 7.501829999455367,
-    "peak_gb": 40.029556512
+    "tok_s": 133.57168556333534,
+    "median_ms": 7.475129999875207,
+    "peak_gb": 39.082159784
    }
   ]
  }

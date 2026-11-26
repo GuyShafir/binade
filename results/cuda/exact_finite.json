@@ -1,0 +1,1806 @@
+{
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "mlx": "0.32.2",
+ "rows": [
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 3316
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8182
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 12275
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 16368
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 20457
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32735
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65483
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 130954
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 163691
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 261922
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 453954
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1499
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2095332
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 4190732
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 8381340
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 2730
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 5460
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 8190
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 10920
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 13650
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 21840
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 43680
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 87360
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 109200
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 174720
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524288
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 348672
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 1397760
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 2795520
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 5591040
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 4096
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8192
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 12288
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 16384
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 20480
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32768
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65536
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 131072
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 163840
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 262144
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524286
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1047674
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2097152
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 4194304
+  },
+  {
+   "N": 4096,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 8388608
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1,
+   "differ": 0,
+   "outputs": 1024,
+   "finite": 1024,
+   "nonzero": 856
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2,
+   "differ": 0,
+   "outputs": 2048,
+   "finite": 2048,
+   "nonzero": 2007
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 3,
+   "differ": 0,
+   "outputs": 3072,
+   "finite": 3072,
+   "nonzero": 3006
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 4,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 4001
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 5,
+   "differ": 0,
+   "outputs": 5120,
+   "finite": 5120,
+   "nonzero": 5003
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 8,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8000
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 16,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 15993
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 32,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 31283
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 40,
+   "differ": 0,
+   "outputs": 40960,
+   "finite": 40960,
+   "nonzero": 35596
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 64,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 56805
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 128,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 127066
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 256,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 227141
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 512,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 453937
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1431
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2095349
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1,
+   "differ": 0,
+   "outputs": 1024,
+   "finite": 1024,
+   "nonzero": 682
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2,
+   "differ": 0,
+   "outputs": 2048,
+   "finite": 2048,
+   "nonzero": 1364
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 3,
+   "differ": 0,
+   "outputs": 3072,
+   "finite": 3072,
+   "nonzero": 2046
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 4,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 2728
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 5,
+   "differ": 0,
+   "outputs": 5120,
+   "finite": 5120,
+   "nonzero": 3410
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 8,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 5456
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 16,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 10912
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 32,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32768
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 40,
+   "differ": 0,
+   "outputs": 40960,
+   "finite": 40960,
+   "nonzero": 40960
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 64,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65536
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 128,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 131072
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 256,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 262144
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 512,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524288
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 347136
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 1396736
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1,
+   "differ": 0,
+   "outputs": 1024,
+   "finite": 1024,
+   "nonzero": 1024
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2,
+   "differ": 0,
+   "outputs": 2048,
+   "finite": 2048,
+   "nonzero": 2048
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 3,
+   "differ": 0,
+   "outputs": 3072,
+   "finite": 3072,
+   "nonzero": 3072
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 4,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 4096
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 5,
+   "differ": 0,
+   "outputs": 5120,
+   "finite": 5120,
+   "nonzero": 5120
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 8,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8192
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 16,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 16384
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 32,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32768
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 40,
+   "differ": 0,
+   "outputs": 40960,
+   "finite": 40960,
+   "nonzero": 40959
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 64,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65535
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 128,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 131072
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 256,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 262143
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 512,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524287
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1047640
+  },
+  {
+   "N": 1024,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2097152
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1,
+   "differ": 0,
+   "outputs": 14336,
+   "finite": 14336,
+   "nonzero": 11680
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2,
+   "differ": 0,
+   "outputs": 28672,
+   "finite": 28672,
+   "nonzero": 28655
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 3,
+   "differ": 0,
+   "outputs": 43008,
+   "finite": 43008,
+   "nonzero": 42982
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 4,
+   "differ": 0,
+   "outputs": 57344,
+   "finite": 57344,
+   "nonzero": 57301
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 5,
+   "differ": 0,
+   "outputs": 71680,
+   "finite": 71680,
+   "nonzero": 71620
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 8,
+   "differ": 0,
+   "outputs": 114688,
+   "finite": 114688,
+   "nonzero": 114594
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 16,
+   "differ": 0,
+   "outputs": 229376,
+   "finite": 229376,
+   "nonzero": 229187
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 32,
+   "differ": 0,
+   "outputs": 458752,
+   "finite": 458752,
+   "nonzero": 613
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 40,
+   "differ": 0,
+   "outputs": 573440,
+   "finite": 573440,
+   "nonzero": 572956
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 64,
+   "differ": 0,
+   "outputs": 917504,
+   "finite": 917504,
+   "nonzero": 916704
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 128,
+   "differ": 0,
+   "outputs": 1835008,
+   "finite": 1835008,
+   "nonzero": 1833453
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 256,
+   "differ": 0,
+   "outputs": 3670016,
+   "finite": 3670016,
+   "nonzero": 3666844
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 512,
+   "differ": 0,
+   "outputs": 7340032,
+   "finite": 7340032,
+   "nonzero": 7333611
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 14680064,
+   "finite": 14680064,
+   "nonzero": 14667446
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "cancel",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 29360128,
+   "finite": 29360128,
+   "nonzero": 29335136
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1,
+   "differ": 0,
+   "outputs": 14336,
+   "finite": 14336,
+   "nonzero": 9557
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2,
+   "differ": 0,
+   "outputs": 28672,
+   "finite": 28672,
+   "nonzero": 19114
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 3,
+   "differ": 0,
+   "outputs": 43008,
+   "finite": 43008,
+   "nonzero": 28671
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 4,
+   "differ": 0,
+   "outputs": 57344,
+   "finite": 57344,
+   "nonzero": 38228
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 5,
+   "differ": 0,
+   "outputs": 71680,
+   "finite": 71680,
+   "nonzero": 47785
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 8,
+   "differ": 0,
+   "outputs": 114688,
+   "finite": 114688,
+   "nonzero": 76456
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 16,
+   "differ": 0,
+   "outputs": 229376,
+   "finite": 229376,
+   "nonzero": 152912
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 32,
+   "differ": 0,
+   "outputs": 458752,
+   "finite": 458752,
+   "nonzero": 152640
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 40,
+   "differ": 0,
+   "outputs": 573440,
+   "finite": 573440,
+   "nonzero": 382280
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 64,
+   "differ": 0,
+   "outputs": 917504,
+   "finite": 917504,
+   "nonzero": 611648
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 128,
+   "differ": 0,
+   "outputs": 1835008,
+   "finite": 1835008,
+   "nonzero": 1223296
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 256,
+   "differ": 0,
+   "outputs": 3670016,
+   "finite": 3670016,
+   "nonzero": 2446592
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 512,
+   "differ": 0,
+   "outputs": 7340032,
+   "finite": 7340032,
+   "nonzero": 4893184
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 14680064,
+   "finite": 14680064,
+   "nonzero": 9786368
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "adv",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 29360128,
+   "finite": 29360128,
+   "nonzero": 19572736
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1,
+   "differ": 0,
+   "outputs": 14336,
+   "finite": 14336,
+   "nonzero": 14336
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2,
+   "differ": 0,
+   "outputs": 28672,
+   "finite": 28672,
+   "nonzero": 28672
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 3,
+   "differ": 0,
+   "outputs": 43008,
+   "finite": 43008,
+   "nonzero": 43008
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 4,
+   "differ": 0,
+   "outputs": 57344,
+   "finite": 57344,
+   "nonzero": 57344
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 5,
+   "differ": 0,
+   "outputs": 71680,
+   "finite": 71680,
+   "nonzero": 71680
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 8,
+   "differ": 0,
+   "outputs": 114688,
+   "finite": 114688,
+   "nonzero": 114688
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 16,
+   "differ": 0,
+   "outputs": 229376,
+   "finite": 229376,
+   "nonzero": 229376
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 32,
+   "differ": 0,
+   "outputs": 458752,
+   "finite": 458752,
+   "nonzero": 458332
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 40,
+   "differ": 0,
+   "outputs": 573440,
+   "finite": 573440,
+   "nonzero": 573440
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 64,
+   "differ": 0,
+   "outputs": 917504,
+   "finite": 917504,
+   "nonzero": 917504
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 128,
+   "differ": 0,
+   "outputs": 1835008,
+   "finite": 1835008,
+   "nonzero": 1835008
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 256,
+   "differ": 0,
+   "outputs": 3670016,
+   "finite": 3670016,
+   "nonzero": 3670016
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 512,
+   "differ": 0,
+   "outputs": 7340032,
+   "finite": 7340032,
+   "nonzero": 7340032
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 14680064,
+   "finite": 14680064,
+   "nonzero": 14680064
+  },
+  {
+   "N": 14336,
+   "K": 4096,
+   "kind": "rnd",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 29360128,
+   "finite": 29360128,
+   "nonzero": 29360128
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 3657
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8007
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 11992
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 15985
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 19968
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32765
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65531
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 622
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 770
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 1201
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 520192
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 907475
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2097136
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 4194240
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "cancel",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 8388537
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 2730
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8192
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 12288
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 16384
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 20480
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 21840
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 43680
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 43680
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 54600
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 87360
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524288
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1048576
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2097152
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 4194304
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "adv",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 8388608
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 1,
+   "differ": 0,
+   "outputs": 4096,
+   "finite": 4096,
+   "nonzero": 4096
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 2,
+   "differ": 0,
+   "outputs": 8192,
+   "finite": 8192,
+   "nonzero": 8192
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 3,
+   "differ": 0,
+   "outputs": 12288,
+   "finite": 12288,
+   "nonzero": 12288
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 4,
+   "differ": 0,
+   "outputs": 16384,
+   "finite": 16384,
+   "nonzero": 16384
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 5,
+   "differ": 0,
+   "outputs": 20480,
+   "finite": 20480,
+   "nonzero": 20480
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 8,
+   "differ": 0,
+   "outputs": 32768,
+   "finite": 32768,
+   "nonzero": 32768
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 16,
+   "differ": 0,
+   "outputs": 65536,
+   "finite": 65536,
+   "nonzero": 65536
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 32,
+   "differ": 0,
+   "outputs": 131072,
+   "finite": 131072,
+   "nonzero": 130939
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 40,
+   "differ": 0,
+   "outputs": 163840,
+   "finite": 163840,
+   "nonzero": 163669
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 64,
+   "differ": 0,
+   "outputs": 262144,
+   "finite": 262144,
+   "nonzero": 261891
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 128,
+   "differ": 0,
+   "outputs": 524288,
+   "finite": 524288,
+   "nonzero": 524288
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 256,
+   "differ": 0,
+   "outputs": 1048576,
+   "finite": 1048576,
+   "nonzero": 1048332
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 512,
+   "differ": 0,
+   "outputs": 2097152,
+   "finite": 2097152,
+   "nonzero": 2097150
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 1024,
+   "differ": 0,
+   "outputs": 4194304,
+   "finite": 4194304,
+   "nonzero": 4194304
+  },
+  {
+   "N": 4096,
+   "K": 14336,
+   "kind": "rnd",
+   "M": 2048,
+   "differ": 0,
+   "outputs": 8388608,
+   "finite": 8388608,
+   "nonzero": 8388600
+  }
+ ]
+}

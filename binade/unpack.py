@@ -80,18 +80,23 @@ class PackedModel:
             from .mlx.rice_kernel import rice_ranks
 
             mw = mx.array(words if words.size else np.zeros(1, np.uint32))
+            mt = mx.array(table)
         for r0 in range(0, R, step):
             r1 = min(R, r0 + step)
             m = meta[r0 * per_row : r1 * per_row]
-            if self.gpu:
+            if self.gpu:  # ranks, the table lookup and the join on the GPU: one uint16 array comes back
                 ranks, rend = rice_ranks(mx.array(m), mw, mx.array(roff[r0:r1]), K)
-                ranks, rend = np.array(ranks)[:, :K], np.array(rend)
+                r = mx.array(st.read(raw, (r0, r1))).astype(mx.uint16)
+                e = mx.take(mt, ranks[:, :K].astype(mx.uint32)).astype(mx.uint16)
+                u = np.array(((r & 0x80) << 8) | (e << 7) | (r & 0x7F))
+                rend = np.array(rend)
             else:
                 ranks, end = rice.decode_ranks(m, words, roff[r0:r1], K)
                 rend = (end + 31) >> 5
+                u = bf16.join(st.read(raw, (r0, r1)), table[ranks])
             if np.any(rend != nxt[r0:r1]):
                 raise ValueError(f"{name}: rows {r0}..{r1} do not end where the next row starts")
-            yield r0, r1, bf16.join(st.read(raw, (r0, r1)), table[ranks])
+            yield r0, r1, u
 
     def tensor(self, name: str) -> np.ndarray:
         """Whole tensor: uint16 BF16 bit patterns for packed weights, stored dtype otherwise."""

@@ -9,8 +9,10 @@ format 2 Rice decode kernel; codes are min(rank, 15) packed four to a uint16, an
 raw bytes plus about 4.06 bits per weight.
 
 Single-row inputs (batch-1 decode) run the R4 kernel, whose outputs are bit-identical to
-MLX's BF16 matvec. Multi-row inputs (prompt processing) rebuild the BF16 weight with the
-R4 decode kernel and call MLX's matmul, bit-identical by construction.
+MLX's BF16 matvec; two to five rows (speculative decoding's verify pass, small batches) run
+the wide kernel, bit-identical to MLX's gemv_wide. Longer multi-row inputs (prompt
+processing) run the R4 GEMM or rebuild the BF16 weight with the R4 decode kernel and call
+MLX's matmul, bit-identical by construction.
 
 A gather-only table (Gemma 4 E-models' per-layer embedding tables, `embed_tokens_per_layer`,
 the model's largest tensor) never enters a matmul, so it needs no R4 layout: a format 2 table
@@ -28,7 +30,7 @@ import numpy as np
 from ..format import TILE
 from . import cublas_plan
 from . import cuda_kernels as ck
-from .kernel import _kernel_r4_gemm, _kernel_r4_pf
+from .kernel import _kernel_r4_gemm, _kernel_r4_pf, _kernel_r4_wide
 from .kernel import r4_decode as r4_decode_metal
 from .moe import BinadeSwitchGLU, R4SwitchGLU, holders
 from .rice_kernel import rice_ranks
@@ -51,6 +53,23 @@ def _device() -> tuple[int, str]:
     arch = mx.device_info()["architecture"]  # e.g. applegpu_g16s: generation 16, class s
     m = re.search(r"g(\d+)", arch)
     return (int(m.group(1)) if m else 0), arch[-1]
+
+
+WIDE_MAX_ROWS = 5  # gemv_wide's one-pass case: up to five input vectors per weight stream
+
+
+def use_wide(shape: tuple, N: int, K: int) -> bool:
+    """Whether MLX's x @ W.T for x of `shape` [..., M, K] runs its `gemv_wide` kernel in the
+    one-pass layout the R4 wide kernel mirrors: M3 and M4 GPUs (generation 15 up), 2 to 5
+    rows in one matrix (no batch), K % 4 == 0 and more than one output row. MLX tries this
+    route before gemv and the GEMM for any K and N (mlx/backend/metal/matmul.cpp,
+    gemv_wide_config). 6 to 15 rows take two or three passes with 16 lanes per row, a
+    different per-lane sum, which the runtime does not mirror yet."""
+    M = shape[-2] if len(shape) >= 2 else 1
+    batch = 1
+    for d in shape[:-2]:
+        batch *= d
+    return _device()[0] >= 15 and batch == 1 and 2 <= M <= WIDE_MAX_ROWS and K % 4 == 0 and N > 1
 
 
 def use_matvec(N: int, K: int) -> bool:
@@ -202,6 +221,23 @@ class _R4:
         )
         return y
 
+    def _wide(self, x: mx.array, M: int) -> mx.array:
+        """x holding M (2 to 5) rows -> [..., M, N], bit-identical to MLX's gemv_wide. The weight
+        streams once for all M rows, so a step costs about what one row does: speculative
+        decoding's verify pass and small batches decode without rebuilding BF16."""
+        a = self._a
+        bm = 8 if self.N >= 4096 else 4
+        groups = -(-self.N // bm)
+        (y,) = _kernel_r4_wide(PREFETCH, M, self.K % TILE != 0)(
+            inputs=[x.reshape(M, self.K), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]],
+            template=[("N", self.N), ("K", self.K), ("T", self.T), ("BM", bm)],
+            grid=(groups * bm * 32, 1, 1),
+            threadgroup=(bm * 32, 1, 1),
+            output_shapes=[(M, self.N)],
+            output_dtypes=[mx.bfloat16],
+        )
+        return y.reshape(*x.shape[:-1], self.N)
+
     def _gather(self, x: mx.array, xi: mx.array, ei: mx.array, n: int, rs: int, r0: int = 0, *, split: int | None = None, shape: tuple | None = None):
         """[G, n] outputs (or `shape`): pair g multiplies input row xi[g] of x [.., K] by storage
         rows ei[g] * rs + r0 .. + n (one expert's rows). Bit-identical to MLX's gemv_gather.
@@ -269,7 +305,8 @@ class _R4:
 
     def _rows(self, x: mx.array) -> mx.array:
         """x [..., K] @ W.T for any number of rows, bit-identical to MLX on the BF16 weight.
-        One row: the matvec kernel. Where MLX runs its plain GEMM (use_mma), the R4 GEMM for
+        One row: the matvec kernel. Two to five rows: the wide kernel (use_wide). Where MLX
+        runs its plain GEMM (use_mma), the R4 GEMM for
         short inputs (up to FUSED_MAX_ROWS) or when a BF16 rebuild would crowd GPU memory.
         Otherwise the BF16 weight is rebuilt and MLX's own matmul runs (evaluated here unless
         defer_rebuilds, so rebuilt weights do not pile up in a lazy graph); its fixed decode
@@ -278,6 +315,8 @@ class _R4:
         M = x.size // self.K
         if M == 1 and (CUDA or use_matvec(self.N, self.K)):  # MLX's CUDA backend runs gemv for any K
             return self._matvec(x)
+        if not CUDA and use_wide(x.shape, self.N, self.K):
+            return self._wide(x, M)
         if CUDA and M > 1:
             y = self._cuda_fused(x, M)
             if y is not None:

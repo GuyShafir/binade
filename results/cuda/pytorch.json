@@ -1,0 +1,84 @@
+{
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "model": "unsloth/Llama-3.1-8B-Instruct",
+ "date": "2026-11-23",
+ "decode_tok_s": {
+  "pytorch_bf16_transformers_4.57.6": 68.32454787002513,
+  "pytorch_bf16_transformers_5.24.0": 69.44440826602958,
+  "dfloat11_transformers_4.57.6": 25.821501995290202,
+  "mlx_cuda_bf16": 89.63368833261289,
+  "binade_mlx_cuda": 101.48075395394203
+ },
+ "runs": {
+  "pytorch_bf16_transformers_4.57.6": [
+   68.11152515742158,
+   68.32454787002513,
+   68.3620285316369
+  ],
+  "pytorch_bf16_transformers_5.24.0": [
+   69.37926472248144,
+   69.46318164585526,
+   69.44440826602958
+  ],
+  "dfloat11": [
+   25.814351605212984,
+   25.827136686580406,
+   25.821501995290202
+  ]
+ },
+ "peak_gb": {
+  "pytorch_bf16": 16.138767872,
+  "dfloat11": 12.038127616,
+  "mlx_cuda_bf16": 16.237422632,
+  "binade_mlx_cuda": 12.558522888
+ },
+ "versions": {
+  "torch": "2.15.0+cu132",
+  "mlx": "0.32.2",
+  "dfloat11": "PyPI release installed 2026-11-23 (dfloat11[cuda12])",
+  "dfloat11_model": "DFloat11/Llama-3.1-8B-Instruct-DF11"
+ },
+ "binade_commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
+ "linear_bits_vs_mlx_cuda": {
+  "1024x4096": {
+   "M=1": "differs / same",
+   "M=2": "differs / same",
+   "M=4": "differs / same",
+   "M=16": "differs / same",
+   "M=40": "differs / same",
+   "M=128": "differs / same",
+   "M=512": "differs / same",
+   "M=2048": "same / same"
+  },
+  "4096x4096": {
+   "M=1": "differs / same",
+   "M=2": "differs / same",
+   "M=4": "differs / same",
+   "M=16": "differs / same",
+   "M=40": "differs / same",
+   "M=128": "differs / same",
+   "M=512": "same / same",
+   "M=2048": "same / same"
+  },
+  "4096x14336": {
+   "M=1": "differs / same",
+   "M=2": "differs / same",
+   "M=4": "differs / same",
+   "M=16": "differs / same",
+   "M=40": "differs / same",
+   "M=128": "differs / same",
+   "M=512": "differs / same",
+   "M=2048": "differs / same"
+  },
+  "14336x4096": {
+   "M=1": "differs / same",
+   "M=2": "differs / same",
+   "M=4": "differs / same",
+   "M=16": "differs / same",
+   "M=40": "differs / same",
+   "M=128": "same / same",
+   "M=512": "same / same",
+   "M=2048": "same / same"
+  }
+ }
+}

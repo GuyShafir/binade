@@ -1,0 +1,33 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "repo_id": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+ },
+ "git": {
+  "commit": "1aa16c1ae4bf16b5097fa5fd4c53b6952df5eb94",
+  "dirty": false
+ },
+ "args": {
+  "model": "Qwen/Qwen3.5-9B",
+  "revision": "None",
+  "sample": "0",
+  "out": "None"
+ },
+ "linear_tensors": 207,
+ "weights_sampled": 7121928192,
+ "linear_weights": 7121928192,
+ "bits_per_weight": {
+  "H(word)": 10.506583562795589,
+  "H(exp)": 2.580584086990677,
+  "H(sign|exp)": 0.9999991938655518,
+  "H(mant|exp)": 6.926011089655429,
+  "H(exp|left)": 2.579834268789793,
+  "H(exp|above)": 2.58014188527068,
+  "H(word|left exp)": 10.505321739120232
+ },
+ "file_bits_per_weight_linear": 10.720462718195291,
+ "gap_to_zero_order_floor": 0.21387915539970237,
+ "context_gain_exp_left": 0.0007498182008838228,
+ "context_gain_exp_above": 0.00044220171999675983
+}

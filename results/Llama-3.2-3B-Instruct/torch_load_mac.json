@@ -1,0 +1,35 @@
+{
+ "packed": "models/Llama-3.2-3B-Instruct-binade",
+ "source": "unsloth/Llama-3.2-3B-Instruct",
+ "device": "cpu",
+ "torch": "2.15.0",
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "gpu": "arm",
+ "packed_bytes": 4309653092,
+ "source_bytes": 6425529048,
+ "cold": false,
+ "gpu_decode": true,
+ "rounds": [
+  {
+   "source_s": 0.1483886670321226,
+   "binade_s": 2.0502439998090267
+  },
+  {
+   "source_s": 0.026411250000819564,
+   "binade_s": 1.3156510840635747
+  },
+  {
+   "source_s": 0.025307707954198122,
+   "binade_s": 1.261627874802798
+  }
+ ],
+ "model_class": "LlamaForCausalLM",
+ "tensors": 255,
+ "same_names": true,
+ "tensors_differing": 0,
+ "values_compared": 3606752256,
+ "generation_tokens": 32,
+ "generation_identical": true,
+ "source_s": 0.026411250000819564,
+ "binade_s": 1.3156510840635747
+}

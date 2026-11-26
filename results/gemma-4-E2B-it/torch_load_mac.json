@@ -1,0 +1,35 @@
+{
+ "packed": "models/gemma-4-E2B-it-binade",
+ "source": "google/gemma-4-E2B-it",
+ "device": "cpu",
+ "torch": "2.15.0",
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "gpu": "arm",
+ "packed_bytes": 6843499190,
+ "source_bytes": 10246621918,
+ "cold": false,
+ "gpu_decode": true,
+ "rounds": [
+  {
+   "source_s": 0.4528722499962896,
+   "binade_s": 3.8591879999730736
+  },
+  {
+   "source_s": 0.26088166586123407,
+   "binade_s": 2.8262432089541107
+  },
+  {
+   "source_s": 0.2610983329359442,
+   "binade_s": 2.4965571251232177
+  }
+ ],
+ "model_class": "Gemma4ForConditionalGeneration",
+ "tensors": 1952,
+ "same_names": true,
+ "tensors_differing": 0,
+ "values_compared": 5506951651,
+ "generation_tokens": 32,
+ "generation_identical": true,
+ "source_s": 0.2610983329359442,
+ "binade_s": 2.8262432089541107
+}

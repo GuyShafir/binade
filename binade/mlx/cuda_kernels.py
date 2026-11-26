@@ -45,9 +45,30 @@ def _escapes(n: int) -> str:
       }}"""
 
 
-def source_matvec(n: int, gather: bool, split: bool = False) -> str:
+FEW_LOADS = True  # the matvec issues one load each for a thread's code word, raw bytes and inputs per block (False: the scalar loads it started with)
+MV_STAGES = 2  # tiles of weights the matvec copies ahead with cp.async (K % 128 == 0 only; 0: blocking loads). RTX PRO 6000, Llama 3.1 8B greedy decode: 96.5 tok/s at 0, 103.5 at 2, 97.7 at 4, 95.4 at 8 (BF16 89.8)
+
+
+def source_matvec(n: int, gather: bool, split: bool = False, few_loads: bool | None = None, stages: int | None = None) -> str:
     """split (gather only): rows below SPLIT go to y [G, SPLIT], the rest to y2 [G, N - SPLIT]
-    (the gate and up halves of fused expert rows, without slicing afterwards)."""
+    (the gate and up halves of fused expert rows, without slicing afterwards).
+
+    few_loads: a warp waits for every global load it issues, hit or miss, so a decode step's
+    latency follows the number of load instructions per block, not the bytes. Per block a
+    thread loads its code word, its n raw bytes in one word and its n inputs in one word; the
+    16 exponents the codes can name sit in two registers (read once per row) instead of a
+    table lookup per weight; and whether a block has an escape is read off the code words
+    (any nibble 15, voted across the warp) instead of the per-tile flag byte. Three loads per
+    block instead of 3 n + 2; the arithmetic and its order are unchanged.
+
+    stages (few_loads, n == 4): the code and raw loads of a block are two cache misses in a
+    row, each holding the warp until it returns, so the R4 matvec ran at BF16's pace on fewer
+    bytes. With stages > 0 the warp copies each tile's 128 raw bytes and 32 code words with
+    cp.async (eight and four threads, 16 bytes each: one whole line and one half line),
+    `stages` tiles ahead, into a ring in shared memory and decodes from there: the two misses
+    overlap and later tiles are already in flight."""
+    few = FEW_LOADS if few_loads is None else few_loads
+    stages = (MV_STAGES if stages is None else stages) if few and n == 4 else 0
     rowsel = (
         "uint32_t g = blockIdx.y; size_t row = size_t(ei[g]) * RS + R0 + size_t(r); const __nv_bfloat16* xv = x + size_t(xi[g]) * K; size_t yo = size_t(g) * N + r;"
         if gather
@@ -56,9 +77,10 @@ def source_matvec(n: int, gather: bool, split: bool = False) -> str:
     store = (
         "if (lane == 0) { if (r < SPLIT) { y[size_t(g) * SPLIT + r] = static_cast<__nv_bfloat16>(sum); } else { y2[size_t(g) * (N - SPLIT) + (r - SPLIT)] = static_cast<__nv_bfloat16>(sum); } }"
         if split
-        else "if (lane == 0) { y[yo] = static_cast<__nv_bfloat16>(sum); }"
+        else "if (lane == 0) { if (r < N) { y[yo] = static_cast<__nv_bfloat16>(sum); } }" if few else "if (lane == 0) { y[yo] = static_cast<__nv_bfloat16>(sum); }"
     )
-    return f"""
+    if not few:
+        return f"""
     namespace cg = cooperative_groups;
     auto warp = cg::tiled_partition<32>(cg::this_thread_block());
     uint32_t lane = threadIdx.x % 32;
@@ -92,17 +114,116 @@ def source_matvec(n: int, gather: bool, split: bool = False) -> str:
     sum = cg::reduce(warp, sum, cg::plus<float>());
     {store}
 """
+    rt, xt = {4: ("uint32_t", "unsigned long long"), 2: ("uint16_t", "uint32_t"), 1: ("uint8_t", "uint16_t")}[n]
+    if stages:
+        return f"""
+    namespace cg = cooperative_groups;
+    auto warp = cg::tiled_partition<32>(cg::this_thread_block());
+    __shared__ __align__(16) uint8_t Sr[{stages}][8][128];  // ring of tiles: raw bytes, [stage][warp]
+    __shared__ __align__(16) uint16_t Sc[{stages}][8][32];  // and code words
+    uint32_t lane = threadIdx.x % 32;
+    int wi = int(threadIdx.x / 32);
+    int r = int(blockIdx.x) * 8 + wi;
+    if (r >= N) {{ return; }}
+    {rowsel}
+    float sum = 0.0f;
+    uint32_t epos = row_esc[row];
+    const unsigned long long tlo = *reinterpret_cast<const unsigned long long*>(tbl), thi = *reinterpret_cast<const unsigned long long*>(tbl + 8);
+    const uint16_t* crow = codes + row * T * 32;
+    const uint8_t* rrow = raw + row * K;
+    #define COPYT(tile, st) {{ bool okc = (tile) < T; \\
+        if (lane < 8u) {{ uint32_t sa = static_cast<uint32_t>(__cvta_generic_to_shared(&Sr[st][wi][16 * lane])); const uint8_t* gr = okc ? rrow + size_t(tile) * 128 + 16 * lane : raw; \\
+          asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\\n" :: "r"(sa), "l"(gr), "r"(okc ? 16 : 0)); }} \\
+        else if (lane < 12u) {{ uint32_t sb = static_cast<uint32_t>(__cvta_generic_to_shared(&Sc[st][wi][8 * (lane - 8u)])); const uint16_t* gc = okc ? crow + size_t(tile) * 32 + 8 * (lane - 8u) : codes; \\
+          asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\\n" :: "r"(sb), "l"(gc), "r"(okc ? 16 : 0)); }} \\
+        asm volatile("cp.async.commit_group;\\n" ::); }}
+    #pragma unroll
+    for (int d = 0; d < {stages}; d++) {{ COPYT(d, d); }}
+    int st = 0;
+    const bool in = true;
+    for (int tile = 0; tile < T; tile++) {{
+      asm volatile("cp.async.wait_group {stages - 1};\\n" ::);  // this tile has landed
+      int col = tile * 128 + 4 * int(lane);
+      uint32_t c[4]; uint32_t e[4];
+      uint32_t g4 = uint32_t(Sc[st][wi][lane]);
+      uint32_t rww = *reinterpret_cast<const uint32_t*>(&Sr[st][wi][4 * lane]);
+      COPYT(tile + {stages}, st);
+      st = (st + 1) % {stages};
+      unsigned long long xw = *reinterpret_cast<const unsigned long long*>(xv + col);
+      uint32_t anye = 0u;
+      for (int j = 0; j < 4; j++) {{
+        c[j] = (g4 >> (4u * uint32_t(j))) & 15u;
+        e[j] = uint32_t(((c[j] & 8u) ? thi : tlo) >> (8u * (c[j] & 7u))) & 255u;
+        anye |= (c[j] == 15u) ? 1u : 0u;
+      }}
+      bool f = warp.any(anye != 0u);
+      {_escapes(4)}
+      for (int j = 0; j < 4; j++) {{
+        uint32_t rj = (rww >> (8u * uint32_t(j))) & 255u;
+        unsigned short u = (unsigned short)(((rj & 0x80u) << 8) | (e[j] << 7) | (rj & 0x7Fu));
+        __nv_bfloat16 w = __ushort_as_bfloat16(u);
+        __nv_bfloat16 xj = __ushort_as_bfloat16((unsigned short)(xw >> (16u * uint32_t(j))));
+        sum += static_cast<float>(w) * static_cast<float>(xj);
+      }}
+    }}
+    asm volatile("cp.async.wait_group 0;\\n" ::);
+    #undef COPYT
+    sum = cg::reduce(warp, sum, cg::plus<float>());
+    {store}
+"""
+    return f"""
+    namespace cg = cooperative_groups;
+    auto warp = cg::tiled_partition<32>(cg::this_thread_block());
+    uint32_t lane = threadIdx.x % 32;
+    int r = int(blockIdx.x) * 8 + int(threadIdx.x / 32);
+    if (r >= N) {{ return; }}
+    {rowsel}
+    float sum = 0.0f;
+    uint32_t epos = row_esc[row];
+    // exponents of codes 0..15 in two registers (code 15 is the escape: its entry is replaced below)
+    const unsigned long long tlo = *reinterpret_cast<const unsigned long long*>(tbl), thi = *reinterpret_cast<const unsigned long long*>(tbl + 8);
+    const uint16_t* crow = codes + row * T * 32;
+    const uint8_t* rrow = raw + row * K;
+    for (int base = 0; base < K; base += {32 * n}) {{
+      int col = base + {n} * int(lane);
+      bool in = col < K;
+      int i = col & 127;
+      uint32_t c[{n}]; uint32_t e[{n}];
+      uint32_t g4 = in ? uint32_t(crow[(base >> 7) * 32 + (i >> 2)]) : 0u;
+      uint32_t rww = in ? uint32_t(*reinterpret_cast<const {rt}*>(rrow + col)) : 0u;
+      unsigned long long xw = in ? (unsigned long long)(*reinterpret_cast<const {xt}*>(xv + col)) : 0ull;
+      uint32_t anye = 0u;
+      for (int j = 0; j < {n}; j++) {{
+        c[j] = (g4 >> (4u * uint32_t((i & 3) + j))) & 15u;
+        e[j] = uint32_t(((c[j] & 8u) ? thi : tlo) >> (8u * (c[j] & 7u))) & 255u;
+        anye |= (in && c[j] == 15u) ? 1u : 0u;
+      }}
+      bool f = warp.any(anye != 0u);
+      {_escapes(n)}
+      if (in) {{
+        for (int j = 0; j < {n}; j++) {{
+          uint32_t rj = (rww >> (8u * uint32_t(j))) & 255u;
+          unsigned short u = (unsigned short)(((rj & 0x80u) << 8) | (e[j] << 7) | (rj & 0x7Fu));
+          __nv_bfloat16 w = __ushort_as_bfloat16(u);
+          __nv_bfloat16 xj = __ushort_as_bfloat16((unsigned short)(xw >> (16u * uint32_t(j))));
+          sum += static_cast<float>(w) * static_cast<float>(xj);
+        }}
+      }}
+    }}
+    sum = cg::reduce(warp, sum, cg::plus<float>());
+    {store}
+"""
 
 
 _MV = {}
 
 
 def _matvec_kernel(n: int, gather: bool, split: bool = False):
-    key = (n, gather, split)
+    key = (n, gather, split, FEW_LOADS, MV_STAGES)
     if key not in _MV:
         inputs = ["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"] + (["xi", "ei"] if gather else [])
         _MV[key] = mx.fast.cuda_kernel(
-            name=f"binade_cuda_r4_mv_n{n}{'_g' if gather else ''}{'_s' if split else ''}",
+            name=f"binade_cuda_r4_mv_n{n}{'_g' if gather else ''}{'_s' if split else ''}{'_f%d' % MV_STAGES if FEW_LOADS else ''}",
             input_names=inputs,
             output_names=["y", "y2"] if split else ["y"],
             source=source_matvec(n, gather, split),
@@ -323,7 +444,27 @@ STEP_REGS = r'''
 '''
 
 
-def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, slices: int = 1) -> str:
+STEP_REGS_DIRECT = r'''
+      #pragma unroll
+      for (int j = @J0; j < @J1; j++) {
+        uint32_t b0 = nok ? b0s[j] : 0u, b1 = nok ? b1s[j] : 0u;
+        #pragma unroll
+        for (int i = 0; i < @MT; i++) {
+          int r0 = 16 * i + g;
+          const uint16_t* a = reinterpret_cast<const uint16_t*>(x) + size_t(rb + (r0 < nrow ? r0 : 0)) * K + k64 + 16 * j + 2 * t;
+          const uint16_t* a8 = reinterpret_cast<const uint16_t*>(x) + size_t(rb + (r0 + 8 < nrow ? r0 + 8 : 0)) * K + k64 + 16 * j + 2 * t;
+          uint32_t a0 = 0u, a1 = 0u, a2 = 0u, a3 = 0u;
+          if (r0 < nrow) { a0 = *reinterpret_cast<const uint32_t*>(a); a2 = *reinterpret_cast<const uint32_t*>(a + 8); }
+          if (r0 + 8 < nrow) { a1 = *reinterpret_cast<const uint32_t*>(a8); a3 = *reinterpret_cast<const uint32_t*>(a8 + 8); }
+          asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};\n"
+                       : "+f"(@ACC[i][0]), "+f"(@ACC[i][1]), "+f"(@ACC[i][2]), "+f"(@ACC[i][3])
+                       : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+        }
+      }
+'''
+
+
+def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, slices: int = 1, direct: bool = False, ahead: int = 3, wstage: int = 0) -> str:
     """The R4 tensor-core GEMM for short inputs (up to 16 mt rows), with the same per-output
     order as source_r4_mma (in-order mma.sync m16n8k16 steps per split-K partition, so the same
     cuBLAS mirror). A block of wpb warps owns 8 wpb weight rows, one warp per 8, for every input
@@ -333,7 +474,18 @@ def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, 
     B fragments are decoded straight into registers (the four threads of a row's quad hold one
     step's raw bytes and code words each and exchange them by shuffle; escapes are ordered by a
     prefix sum over the quad), with weight blocks loaded three ahead. Like the matvec kernel, every
-    weight is read once. Partition bounds are multiples of 64 (cublas_plan); K % 64 == 0."""
+    weight is read once. Partition bounds are multiples of 64 (cublas_plan); K % 64 == 0.
+    direct: the input rows are read from x where they are used instead of staged in shared
+    memory, with no barrier per block: for a handful of rows (a speculative verify pass, a
+    small batch) x stays in cache and the staging ring and its barriers are the larger cost.
+    wstage (direct, no gather): the weights arrive by cp.async in units of 256 per row, `wstage`
+    units ahead, into a shared ring the warp then decodes from. Each copy instruction moves four
+    rows' whole 128-byte lines (eight threads per line); the register path asks for 64 raw and
+    32 code bytes of each of 8 rows per block, half and quarter lines. Threads read bytes other
+    threads of their own warp copied, never another warp's, so cp.async.wait_group is the only
+    synchronization."""
+    if wstage and not direct:
+        raise ValueError("wstage needs direct")
     store = "y[size_t(rg) * N + c]" if split == "none" else "part[size_t(s) * M * N + size_t(rg) * N + c]"
     run_head = ("uint32_t e = idx[rb + seg]; int end = seg + 1; while (end < nrow && idx[rb + end] == e) { end++; }" if gather else "int end = nrow;")
     row_expr = "size_t(e) * RS + R0 + size_t(nok ? n : 0)" if gather else "size_t(nok ? n : 0)"
@@ -343,16 +495,48 @@ def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, 
     xv = rows * 8  # uint4 (8 BF16) per 64-wide input block
     # with slices == 2 (cuBLAS's sliced-K kernels) steps 0, 1 of each 64-wide block go to acc and 2, 3 to acc2
     def step(j0: int, j1: int, acc: str) -> str:
-        return STEP_REGS.replace("@J0", str(j0)).replace("@J1", str(j1)).replace("@ACC", acc).replace("@MT", str(mt))
+        return (STEP_REGS_DIRECT if direct else STEP_REGS).replace("@J0", str(j0)).replace("@J1", str(j1)).replace("@ACC", acc).replace("@MT", str(mt))
     steps = step(0, 4, "acc") if slices == 1 else step(0, 2, "acc") + step(2, 4, "acc2")
     acc2 = f"float acc2[{mt}][4]; for (int i = 0; i < {mt}; i++) {{ acc2[i][0] = acc2[i][1] = acc2[i][2] = acc2[i][3] = 0.f; }}" if slices == 2 else ""
     v0, v1 = ("(acc[i][2 * h] + acc2[i][2 * h])", "(acc[i][2 * h + 1] + acc2[i][2 * h + 1])") if slices == 2 else ("acc[i][2 * h]", "acc[i][2 * h + 1]")
     per = -(-xv // nthr)  # per thread
+    if wstage:
+        # the ring holds `wstage` units of 256 weights for the warp's 8 rows: raw bytes [8][256], code words [8][64].
+        # Each copy instruction moves 32 x 16 bytes = four rows' whole 128-byte lines (eight threads per row line)
+        w_decl = f"__shared__ __align__(16) uint8_t Wr[{wstage}][{wpb}][8][256]; __shared__ __align__(16) uint16_t Wc[{wstage}][{wpb}][8][64];"
+        w_init = f"""#define COPYW(k256, st) {{ \\
+        _Pragma("unroll") for (int ca = 0; ca < 4; ca++) {{ int cr = int(lane >> 3) + 4 * (ca >> 1); int co = 128 * (ca & 1) + 16 * int(lane & 7u); \\
+          bool okw = n0 + cr < N && (k256) + co < ke; \\
+          uint32_t sa = static_cast<uint32_t>(__cvta_generic_to_shared(&Wr[st][warp][cr][co])); const uint8_t* gr = okw ? raw + size_t(n0 + cr) * K + (k256) + co : raw; \\
+          asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\\n" :: "r"(sa), "l"(gr), "r"(okw ? 16 : 0)); }} \\
+        _Pragma("unroll") for (int cb = 0; cb < 2; cb++) {{ int cr = int(lane >> 3) + 4 * cb; int co = 8 * int(lane & 7u); \\
+          bool okw = n0 + cr < N && (k256) + 4 * co < ke; \\
+          uint32_t sb = static_cast<uint32_t>(__cvta_generic_to_shared(&Wc[st][warp][cr][co])); const uint16_t* gc = okw ? codes + size_t(n0 + cr) * T * 32 + ((k256) >> 2) + co : codes; \\
+          asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\\n" :: "r"(sb), "l"(gc), "r"(okw ? 16 : 0)); }} \\
+        asm volatile("cp.async.commit_group;\\n" ::); }}
+    #pragma unroll
+    for (int d = 0; d < {wstage}; d++) {{ COPYW(kb + 256 * d, d); }}
+    int ws = 0;"""
+        w_loop = f"""int kin = (k64 - kb) & 255;
+      if (kin == 0) {{ asm volatile("cp.async.wait_group {wstage - 1};\\n" ::); }}  // this unit's copies have landed
+      uint4 br = *reinterpret_cast<const uint4*>(&Wr[ws][warp][g][kin + 16 * t]); uint2 bc = *reinterpret_cast<const uint2*>(&Wc[ws][warp][g][(kin >> 2) + 4 * t]);
+      if (kin == 192) {{ COPYW(k64 - 192 + {256 * wstage}, ws); ws = (ws + 1) % {wstage}; }}"""
+    else:
+        w_decl = ""
+        w_init = f"""uint4 rq[{ahead}]; uint2 cq[{ahead}];  // weight blocks loaded `ahead` blocks before they are used
+    #pragma unroll
+    for (int d = 0; d < {ahead}; d++) {{ LOADB(kb + 64 * d, rq[d], cq[d]); }}"""
+        w_loop = f"""uint4 br = rq[0]; uint2 bc = cq[0];
+      #pragma unroll
+      for (int d = 0; d + 1 < {ahead}; d++) {{ rq[d] = rq[d + 1]; cq[d] = cq[d + 1]; }}
+      LOADB(k64 + {64 * ahead}, rq[{ahead - 1}], cq[{ahead - 1}]);"""
     return f"""
     constexpr int LDA = 72;  // padded staged input row, BF16
-    __shared__ __align__(16) uint16_t As[3][{rows} * LDA];  // 3-stage ring of 64-wide input blocks
+    {"" if direct else f"__shared__ __align__(16) uint16_t As[3][{rows} * LDA];  // 3-stage ring of 64-wide input blocks"}
+    {w_decl}
     __shared__ uint8_t lut[16];
     if (threadIdx.x < 16) {{ lut[threadIdx.x] = tbl[threadIdx.x]; }}
+    {"__syncthreads();" if direct else ""}
     const uint32_t full = 0xffffffffu;
     uint32_t tid = threadIdx.x, lane = tid & 31u;
     int warp = int(tid >> 5);
@@ -405,23 +589,16 @@ def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, 
     #pragma unroll
     for (int i = 0; i < {mt}; i++) {{ acc[i][0] = acc[i][1] = acc[i][2] = acc[i][3] = 0.f; }}
     {acc2}
-    uint4 r_cur, r_nxt, r_nx2; uint2 c_cur, c_nxt, c_nx2;
-    LOADB(kb, r_cur, c_cur);
-    LOADB(kb + 64, r_nxt, c_nxt);
-    LOADB(kb + 128, r_nx2, c_nx2);
-    COPYX(kb, 0);
-    COPYX(kb + 64, 1);
+    {w_init}
+    {"" if direct else "COPYX(kb, 0); COPYX(kb + 64, 1);"}
     int buf = 0;
     for (int k64 = kb; k64 < ke; k64 += 64) {{
-      asm volatile("cp.async.wait_group 1;\\n" ::);  // this block's copy is done (the next one may still be in flight)
+      {"" if direct else """asm volatile("cp.async.wait_group 1;\\n" ::);  // this block's copy is done (the next one may still be in flight)
       __syncthreads();  // ... for every thread; and every warp is done with the stage refilled below
-      COPYX(k64 + 128, (buf + 2) % 3);
-      uint4 br = r_cur; uint2 bc = c_cur;
-      r_cur = r_nxt; c_cur = c_nxt;
-      r_nxt = r_nx2; c_nxt = c_nx2;
-      LOADB(k64 + 192, r_nx2, c_nx2);
+      COPYX(k64 + 128, (buf + 2) % 3);"""}
+      {w_loop}
       uint32_t cA = (bc.x & 0xFFFFu) | (bc.y << 16), cB = (bc.x >> 16) | (bc.y & 0xFFFF0000u);
-      const uint16_t* A = As[buf];
+      {"" if direct else "const uint16_t* A = As[buf];"}
       // gather the block's 4 steps with 12 shuffles: at shuffle k, threads 0, 1 of each quad read
       // step k from lane k (its A-half: code words 0, 2; raw words 0, 2) and threads 2, 3 read step
       // (k + 1) % 4 from lane (k + 1) % 4 (B-half: words 1, 3); each source lane sends the half
@@ -483,7 +660,7 @@ def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, 
 {steps}
       buf = (buf + 1) % 3;
     }}
-    asm volatile("cp.async.wait_group 0;\\n" ::);
+    {"" if direct and not wstage else 'asm volatile("cp.async.wait_group 0;\\n" ::);'}
     int c = n0 + 2 * t;
     #pragma unroll
     for (int i = 0; i < {mt}; i++) {{
@@ -500,6 +677,7 @@ def source_r4_mma_regs(mt: int, split: str, wpb: int = 8, gather: bool = False, 
     }}
     #undef COPYX
     #undef LOADB
+    {"#undef COPYW" if wstage else ""}
 """
 
 
@@ -712,6 +890,9 @@ def mma_tile(M: int) -> tuple:
 
 REGS_MAX_ROWS = 64  # up to this many rows, the register-decoding kernel (all rows in one launch row)
 REGS_MIN_BLOCKS = 376  # fewer warps per block until there are this many blocks (2 per SM of an RTX PRO 6000)
+REGS_DIRECT_MAX_ROWS = 8  # up to this many rows the register kernel reads x in place (no staging ring, no barrier per block)
+REGS_DIRECT_WPB = None  # warps per block of the direct kernel; None picks 4 or 2 by block count
+REGS_WSTAGE = 3  # units of 256 weights staged ahead by cp.async in the direct kernel (RTX PRO 6000: 2 to 4 tie, 6 and up lose SM occupancy)
 _BOUNDS = {}
 
 
@@ -730,7 +911,7 @@ def gemm_supported(M: int, N: int, K: int, slices: int = 1) -> bool:
     return K % 32 == 0 and (slices == 1 or (M <= REGS_MAX_ROWS and K % 64 == 0) or N % 2 == 0)
 
 
-def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "none", tile: str | tuple | None = None, slices: int = 1) -> mx.array:
+def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "none", tile: str | tuple | None = None, slices: int = 1, direct: bool | None = None) -> mx.array:
     """x [M, K] @ W.T [M, N] with W in R4, bit-identical to MLX's cuBLAS matmul when bounds and
     split are that matmul's split-K partitions and partial type (cublas_plan). K % 32 == 0.
     The kernel: up to REGS_MAX_ROWS rows (K % 64 == 0) the register kernel, else the 128 x 128
@@ -747,13 +928,17 @@ def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "no
         mt = min(4, -(-M // 16))
         gy = -(-M // (16 * mt))  # launch rows of 16 mt inputs (each re-decodes the weights)
         wpb = next(w for w in (8, 4, 2) if w == 2 or -(-N // (8 * w)) * gy * S >= REGS_MIN_BLOCKS)
-        key = ("regs", mt, split, wpb, slices)
+        direct = M <= REGS_DIRECT_MAX_ROWS if direct is None else direct
+        wstage = REGS_WSTAGE if direct else 0
+        if direct:  # the weight ring takes 3 KB of shared memory per warp and stage: at most 4 warps per block
+            wpb = REGS_DIRECT_WPB or next(w for w in (4, 2) if w == 2 or -(-N // (8 * w)) * gy * S >= REGS_MIN_BLOCKS)
+        key = ("regs", mt, split, wpb, slices, direct, wstage)
         if key not in _MMA:
             _MMA[key] = mx.fast.cuda_kernel(
-                name=f"binade_cuda_r4_mma_regs{mt}_{split}_w{wpb}{'_s%d' % slices if slices > 1 else ''}",
+                name=f"binade_cuda_r4_mma_regs{mt}_{split}_w{wpb}{'_s%d' % slices if slices > 1 else ''}{'_d%d' % wstage if direct else ''}",
                 input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr"],
                 output_names=["y" if split == "none" else "part"],
-                source=source_r4_mma_regs(mt, split, wpb, slices=slices),
+                source=source_r4_mma_regs(mt, split, wpb, slices=slices, direct=direct, wstage=wstage),
             )
         (out,) = _MMA[key](
             inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr],

@@ -1,0 +1,110 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots/4699cc75b550f9c6f3173fb80f4703b62d946aa5",
+  "repo_id": "unsloth/Llama-3.1-8B-Instruct",
+  "revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5"
+ },
+ "git": {
+  "commit": "1dc96e515f516d9caf937ab61f6c56ea6c3e88c1",
+  "dirty": false
+ },
+ "args": {
+  "original": "unsloth/Llama-3.1-8B-Instruct",
+  "packed": "models/Llama-3.1-8B-Instruct-binade",
+  "draft_tokens": "3,4",
+  "bits": "4",
+  "group_size": "64",
+  "runs": "1",
+  "tokens": "256",
+  "cooldown": "5.0",
+  "out": "results/cuda/Llama-3.1-8B-Instruct",
+  "models": "bf16,r4,draft,spec,bf16spec",
+  "loop": "binade"
+ },
+ "median_tok_s": {
+  "bf16": 89.62589898810454,
+  "binade_r4": 101.67545487631806,
+  "draft_q4": 222.28656386717077,
+  "binade_r4+draft_q4_k3": 26.582028054952353,
+  "binade_r4+draft_q4_k4": 68.52113198763391,
+  "bf16+draft_q4_k3": 68.37576906736318,
+  "bf16+draft_q4_k4": 74.69303495690814
+ },
+ "best_spec": "binade_r4+draft_q4_k4",
+ "speedup_best_vs_bf16": 0.7645237901237484,
+ "speedup_best_vs_r4": 0.6739200928187207,
+ "pack_ids_identical_to_bf16": true,
+ "pack_spec_ids_identical_to_bf16_spec": {
+  "3": true,
+  "4": true
+ },
+ "spec_ids_identical_to_sequential": {
+  "3": false,
+  "4": false
+ },
+ "draft_ids_identical": false,
+ "runs": {
+  "bf16": [
+   {
+    "tok_s": 89.62589898810454,
+    "peak_gb": 16.237422632,
+    "load_s": 3.755052919999798
+   }
+  ],
+  "binade_r4": [
+   {
+    "tok_s": 101.67545487631806,
+    "peak_gb": 12.558522888,
+    "load_s": 13.356097689999842
+   }
+  ],
+  "draft_q4": [
+   {
+    "tok_s": 222.28656386717077,
+    "peak_gb": 16.799181432,
+    "load_s": 17.22703301599995
+   }
+  ],
+  "binade_r4+draft_q4_k3": [
+   {
+    "tok_s": 26.582028054952353,
+    "peak_gb": 16.858071312,
+    "load_s": 16.840745997999875,
+    "draft_share": 0.7254901960784313,
+    "accepted_per_step": 2.642857142857143,
+    "steps": 70
+   }
+  ],
+  "binade_r4+draft_q4_k4": [
+   {
+    "tok_s": 68.52113198763391,
+    "peak_gb": 16.908233616,
+    "load_s": 17.49394911299987,
+    "draft_share": 0.7647058823529411,
+    "accepted_per_step": 3.25,
+    "steps": 60
+   }
+  ],
+  "bf16+draft_q4_k3": [
+   {
+    "tok_s": 68.37576906736318,
+    "peak_gb": 20.805661336,
+    "load_s": 19.62745673900008,
+    "draft_share": 0.7254901960784313,
+    "accepted_per_step": 2.642857142857143,
+    "steps": 70
+   }
+  ],
+  "bf16+draft_q4_k4": [
+   {
+    "tok_s": 74.69303495690814,
+    "peak_gb": 20.85099836,
+    "load_s": 19.56867550900006,
+    "draft_share": 0.7686274509803922,
+    "accepted_per_step": 3.3220338983050848,
+    "steps": 59
+   }
+  ]
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+}

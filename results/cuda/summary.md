@@ -13,7 +13,7 @@ multi-row products rebuild BF16 weights for cuBLAS, exact by construction. 8-bit
 | [Llama 3.1 8B](../cuda/Llama-3.1-8B-Instruct/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 98.1% | 0 / 32 |
 | [Qwen3.5 9B](../cuda/Qwen3.5-9B/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 98.1% | 0 / 32 |
 | [Gemma 4 12B](../cuda/gemma-4-12B-it/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 85.0% | 0 / 32 |
-| [Gemma 4 26B-A4B (MoE)](../cuda/gemma-4-26B-A4B-it/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 77.2% | 0 / 32 |
+| [Gemma 4 26B-A4B (MoE)](../cuda/gemma-4-26B-A4B-it/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 77.3% | 0 / 32 |
 | [Gemma 4 31B](../cuda/gemma-4-31B-it/exactness_scale.md) | 16,352 / 16,352 | 32 / 32 | 0 / 16,352 | 89.4% | 0 / 32 |
 
 ## Decoding speed and memory (RTX PRO 6000)
@@ -22,11 +22,11 @@ Greedy decoding at batch 1, median of 3 fresh processes; peak GPU memory of the 
 
 | model | BF16 tok/s | Binade tok/s | Binade / BF16 | 8-bit tok/s | peak GB: BF16 / Binade / 8-bit |
 |---|---|---|---|---|---|
-| [Llama 3.1 8B](../cuda/Llama-3.1-8B-Instruct/decode_speed.md) | 89.5 | 93.6 | 1.05x | 145.1 | 16.2 / 14.4 / 10.6 |
-| [Qwen3.5 9B](../cuda/Qwen3.5-9B/decode_speed.md) | 82.2 | 90.8 | 1.10x | 133.0 | 18.4 / 16.5 / 13.6 |
-| [Gemma 4 12B](../cuda/gemma-4-12B-it/decode_speed.md) | 55.6 | 58.9 | 1.06x |  | 24.1 / 20.0 |
-| [Gemma 4 26B-A4B (MoE)](../cuda/gemma-4-26B-A4B-it/decode_speed.md) | 132.3 | 133.0 | 1.01x |  | 51.9 / 40.0 |
-| [Gemma 4 31B](../cuda/gemma-4-31B-it/decode_speed.md) | 22.9 | 25.3 | 1.10x | 39.4 | 62.1 / 49.2 / 35.4 |
+| [Llama 3.1 8B](../cuda/Llama-3.1-8B-Instruct/decode_speed.md) | 89.6 | 101.5 | 1.13x | 145.4 | 16.2 / 12.6 / 10.6 |
+| [Qwen3.5 9B](../cuda/Qwen3.5-9B/decode_speed.md) | 82.2 | 97.6 | 1.19x | 133.0 | 18.4 / 14.4 / 13.6 |
+| [Gemma 4 12B](../cuda/gemma-4-12B-it/decode_speed.md) | 55.5 | 63.4 | 1.14x |  | 24.1 / 18.8 |
+| [Gemma 4 26B-A4B (MoE)](../cuda/gemma-4-26B-A4B-it/decode_speed.md) | 132.3 | 133.8 | 1.01x |  | 51.9 / 39.1 |
+| [Gemma 4 31B](../cuda/gemma-4-31B-it/decode_speed.md) | 22.9 | 27.4 | 1.20x | 39.6 | 62.1 / 47.5 / 35.4 |
 
 ## Time to the first token (RTX PRO 6000)
 

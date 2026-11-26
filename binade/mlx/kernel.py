@@ -884,3 +884,98 @@ def _kernel_r4_gemm(bm: int, bn: int, wm: int, wn: int):
             source=source_r4_gemm(bm, bn, wm, wn, acc2),
         )
     return _R4GEMM[key]
+
+
+def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1) -> str:
+    """R4 for 2 to 5 input rows at once, mirroring MLX 0.32's `gemv_wide` (gemv.h, GemvWide
+    with k_lanes = 32: one pass, every row of x against one weight stream). Lane ownership
+    is the gemv layout (lane i: weights 4i..4i+3 of each 128-weight tile), but the sum is
+    grouped: tiles come in groups of eight (1024 weights, GemvWide's unroll), each group's
+    eight float4 `dot`s are summed from zero into `acc` and then added to the row's result;
+    tiles past the last whole group (and a partial last tile) add their dot straight to the
+    result, and lanes past K add nothing.
+
+    The M input rows are the kernel's bandwidth problem, not the weights: every weight row
+    reads all of x (M x K values, 6.6 times the row's R4 bytes at M = 5), and read from cache
+    per weight row that traffic held the kernel at BF16's pace. With tm > 1 a simdgroup
+    carries tm consecutive weight rows and reads each x value once for all of them, which
+    divides that traffic by tm (each row's sum is unchanged: separate accumulators, same
+    order). Rows past N compute on a clamped row and skip the store."""
+    D = dist
+
+    def raw_at(i: int, tt: str) -> str:
+        load = f"*(reinterpret_cast<const device uint*>(raw + row[{i}] * K + size_t({tt} * 128) + size_t(lane) * 4))"
+        return f"(({tt}) * 128 + int(lane) * 4 < K ? {load} : 0u)" if partial else load
+
+    lines = [
+        "uint lane = thread_index_in_simdgroup;",
+        "uint sg = simdgroup_index_in_threadgroup;",
+        "uint tg = threadgroup_position_in_grid.x;",
+        "uint tid = thread_position_in_threadgroup.x;",
+        "threadgroup uchar lut[256];",
+        "for (uint i = tid; i < 256; i += BM * 32) { lut[i] = tbl[i]; }",
+        "threadgroup_barrier(mem_flags::mem_threadgroup);",
+        f"int row0 = (int(tg) * BM + int(sg)) * {tm};",
+        "if (row0 >= N) { return; }",
+        f"size_t row[{tm}]; uint epos[{tm}];",
+        f"for (int i = 0; i < {tm}; i++) {{ row[i] = size_t(row0 + i < N ? row0 + i : N - 1); epos[i] = row_esc[row[i]]; }}",
+        f"float result[{tm}][{M}]; float acc[{tm}][{M}];",
+        f"for (int i = 0; i < {tm}; i++) {{ for (int v = 0; v < {M}; v++) {{ result[i][v] = 0.0f; acc[i][v] = 0.0f; }} }}",
+        "const int TMAIN = (K / 1024) * 8;",
+        f"uint gq[{tm}][{D}]; uint rq[{tm}][{D}]; uint fq[{tm}][{D}];",
+        f"for (int i = 0; i < {tm}; i++) {{ for (int d = 0; d < {D}; d++) {{ int t = d < T ? d : T - 1; gq[i][d] = codes[(row[i] * T + t) * 32 + lane]; rq[i][d] = ("
+        + " : ".join([f"i == {i} ? {raw_at(i, 't')}" for i in range(tm - 1)] + [raw_at(tm - 1, "t")]) + "); fq[i][d] = flags[row[i] * T + t]; } }",
+        "for (int t = 0; t < T; t++) {",
+        "  int k0 = t * 128 + int(lane) * 4;",
+        f"  int tn = t + {D} < T ? t + {D} : T - 1;",
+        f"  float4 xf[{M}];",
+        *(["  if (k0 < K) {"] if partial else ["  {"]),
+        f"    for (int v = 0; v < {M}; v++) {{ xf[v] = float4(*(reinterpret_cast<const device vec<bfloat16_t, 4>*>(x + size_t(v) * K + k0))); }}",
+        "  }",
+        f"  for (int i = 0; i < {tm}; i++) {{",
+        "    uint g4 = gq[i][0]; uint r = rq[i][0]; uint f = fq[i][0];",
+        f"    for (int d = 0; d + 1 < {D}; d++) {{ gq[i][d] = gq[i][d + 1]; rq[i][d] = rq[i][d + 1]; fq[i][d] = fq[i][d + 1]; }}",
+        f"    gq[i][{D - 1}] = codes[(row[i] * T + tn) * 32 + lane]; rq[i][{D - 1}] = ("
+        + " : ".join([f"i == {i} ? {raw_at(i, 'tn')}" for i in range(tm - 1)] + [raw_at(tm - 1, "tn")]) + f"); fq[i][{D - 1}] = flags[row[i] * T + tn];",
+        "    uint c[4]; uint e[4];",
+        "    for (int j = 0; j < 4; j++) { c[j] = (g4 >> (4u * uint(j))) & 15u; e[j] = lut[c[j]]; }",
+        "    if (f) {",
+        "      uint cnt = 0;",
+        "      for (int j = 0; j < 4; j++) { cnt += c[j] == 15u ? 1u : 0u; }",
+        "      uint p = epos[i] + simd_prefix_exclusive_sum(cnt);",
+        "      for (int j = 0; j < 4; j++) { if (c[j] == 15u) { e[j] = esc[p]; p++; } }",
+        "      epos[i] += simd_sum(cnt);",
+        "    }",
+        *(["    if (k0 < K) {"] if partial else ["    {"]),
+        "      float4 wf;",
+        "      for (int j = 0; j < 4; j++) {",
+        "        uint rj = (r >> (8u * uint(j))) & 0xFFu;",
+        "        wf[j] = static_cast<float>(as_type<bfloat16_t>(ushort(((rj & 0x80u) << 8) | (e[j] << 7) | (rj & 0x7Fu))));",
+        "      }",
+        f"      for (int v = 0; v < {M}; v++) {{",
+        "        float d = dot(wf, xf[v]);",
+        "        if (t < TMAIN) { acc[i][v] += d; } else { result[i][v] += d; }",
+        "      }",
+        "    }",
+        f"    if (t < TMAIN && (t & 7) == 7) {{ for (int v = 0; v < {M}; v++) {{ result[i][v] += acc[i][v]; acc[i][v] = 0.0f; }} }}",
+        "  }",
+        "}",
+        f"for (int i = 0; i < {tm}; i++) {{ for (int v = 0; v < {M}; v++) {{ for (ushort sn = 16; sn >= 1; sn >>= 1) {{ result[i][v] += simd_shuffle_down(result[i][v], sn); }} }} }}",
+        f"if (lane == 0) {{ for (int i = 0; i < {tm}; i++) {{ if (row0 + i < N) {{ for (int v = 0; v < {M}; v++) {{ y[size_t(v) * N + size_t(row0 + i)] = static_cast<bfloat16_t>(result[i][v]); }} }} }} }}",
+    ]
+    return "\n".join("    " + l for l in lines)
+
+
+_R4WIDE = {}
+
+
+def _kernel_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1):
+    key = (dist, M, partial, tm)
+    if key not in _R4WIDE:
+        _R4WIDE[key] = mx.fast.metal_kernel(
+            name=f"binade_gemv_r4_wide{dist}_m{M}{'_p' if partial else ''}_tm{tm}",
+            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"],
+            output_names=["y"],
+            source=source_r4_wide(dist, M, partial, tm),
+        )
+    return _R4WIDE[key]

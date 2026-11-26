@@ -18,7 +18,7 @@ def _weights(rng, shape, scale=0.02):
     w = rng.standard_normal(shape) * scale * np.exp(rng.standard_normal(shape[:-1] + (1,)))
     w = np.array(mx.array(w.astype(np.float32)).astype(mx.bfloat16).view(mx.uint16))
     w.reshape(-1)[:: 997] = 0x8000  # some -0
-    w.reshape(-1)[5 :: 1999] = 0x3F80 | 0x4000  # a few large values (rare exponents)
+    w.reshape(-1)[5 :: 1999] = 0x4780  # a few large values, 2^16 (a rare exponent; finite: an infinity here would turn every output of a wide layer into inf or NaN, which no summation order changes)
     return w
 
 
@@ -254,14 +254,15 @@ def _adversarial(R: int, K: int, seed: int = 0) -> np.ndarray:
 
 @pytest.mark.parametrize("N,K", [(96, 704), (4096, 512), (512, 2048), (48, 2816)])
 def test_order_sensitive_rows(N, K):
-    """R4 on any number of rows against x @ W.T: matvec (1 row), BF16 rebuild (2..15 rows and
-    split-K shapes) and the R4 GEMM (MLX's plain GEMM shapes), on order-sensitive data."""
+    """R4 on any number of rows against x @ W.T: matvec (1 row), the wide kernel (2..5 rows),
+    BF16 rebuild (6..15 rows and split-K shapes) and the R4 GEMM (MLX's plain GEMM shapes),
+    on order-sensitive data."""
     w = _adversarial(N, K)
     m = _r4(w)
     W = mx.array(w).view(mx.bfloat16)
     from binade.mlx.r4 import use_mma
 
-    for M in (1, 2, 8, 15, 16, 40):
+    for M in (1, 2, 3, 5, 8, 15, 16, 40):
         x = mx.ones((1, M, K), dtype=mx.bfloat16)
         ref, got = x @ W.T, m._rows(x)
         mx.eval(ref, got)
@@ -371,3 +372,61 @@ def test_order_sensitive_data_catches_a_different_order():
     got = m._gather_mm(x, idx, N, N)
     mx.eval(ref, got)
     assert not np.array_equal(_bits(got), _bits(ref))
+
+
+@metal_only
+@pytest.mark.parametrize("N,K", [(96, 704), (512, 2048), (48, 2816), (300, 260), (1024, 4096), (37, 1032), (13, 2048), (4099, 1536)])
+def test_wide_rows_match_gemv_wide(N, K, monkeypatch):
+    """2 to 5 rows run the wide kernel (never a rebuild) and match MLX's gemv_wide bit for bit,
+    whose grouped sum differs from the per-row gemv order on this data for K >= 2048. N not a
+    multiple of the rows per threadgroup (37, 13, 4099) leaves clamped rows that must still
+    reach every barrier; K = 1032 and 1536 end in a partial group of tiles."""
+    from binade.mlx import r4
+    from binade.mlx.r4 import use_wide
+
+    w = _adversarial(N, K)
+    m = _r4(w)
+    W = mx.array(w).view(mx.bfloat16)
+    monkeypatch.setattr(r4._R4, "dense", lambda *a, **k: pytest.fail("the wide path must not rebuild BF16"))
+    for M in (2, 3, 4, 5):
+        for shape in ((M, K), (1, M, K)):
+            assert use_wide(shape, N, K)
+            x = mx.ones(shape, dtype=mx.bfloat16)
+            ref, got = x @ W.T, m._rows(x)
+            mx.eval(ref, got)
+            assert np.array_equal(_bits(got), _bits(ref)), (M, shape)
+    assert not use_wide((2, 1, K), N, K) and not use_wide((1, K), N, K) and not use_wide((6, K), N, K)
+    if K >= 2048:  # from two whole groups of eight tiles the grouped sum differs from the per-row gemv order on this data
+        x = mx.ones((3, K), dtype=mx.bfloat16)
+        rows = mx.concatenate([x[i : i + 1] @ W.T for i in range(3)])
+        mx.eval(rows)
+        assert not np.array_equal(_bits(rows), _bits(x @ W.T))
+
+
+@metal_only
+@pytest.mark.parametrize("tm", [2, 4])
+@pytest.mark.parametrize("N,K", [(96, 704), (37, 1032), (512, 2048)])
+def test_wide_rows_per_lane_variants(N, K, tm):
+    """The wide kernel's rows-per-lane variants (one x read feeding tm weight rows) keep every
+    row's sum, so they match MLX's gemv_wide too, clamped tail rows included."""
+    from binade.mlx.kernel import _kernel_r4_wide
+    from binade.mlx.r4 import PREFETCH
+
+    w = _adversarial(N, K)
+    m = _r4(w)
+    W = mx.array(w).view(mx.bfloat16)
+    a = m._a
+    bm = 4
+    for M in (2, 5):
+        x = mx.ones((M, K), dtype=mx.bfloat16)
+        (got,) = _kernel_r4_wide(PREFETCH, M, K % 128 != 0, tm)(
+            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]],
+            template=[("N", N), ("K", K), ("T", m.T), ("BM", bm)],
+            grid=(-(-N // (bm * tm)) * bm * 32, 1, 1),
+            threadgroup=(bm * 32, 1, 1),
+            output_shapes=[(M, N)],
+            output_dtypes=[mx.bfloat16],
+        )
+        ref = x @ W.T
+        mx.eval(ref, got)
+        assert np.array_equal(_bits(got), _bits(ref)), (M, tm)
