@@ -70,16 +70,35 @@ def shard_files(model_dir) -> list[Path]:
     return [model_dir / n for n in names]
 
 
-def list_tensors(model_dir) -> list[TensorInfo]:
+def raw_header(path) -> bytes:
+    """The header bytes as stored (JSON and its padding), without the 8-byte length before them."""
+    with open(path, "rb") as f:
+        (n,) = struct.unpack("<Q", f.read(8))
+        return f.read(n)
+
+
+def file_metadata(path) -> dict:
+    return read_header(path)[0].get("__metadata__") or {}
+
+
+def file_tensors(path) -> list[TensorInfo]:
+    """The tensors of one safetensors file, in the order their data lies in the file."""
+    path = Path(path)
+    header, start = read_header(path)
     out = []
-    for path in shard_files(model_dir):
-        header, start = read_header(path)
-        for name, v in header.items():
-            if name == "__metadata__":
-                continue
-            b, e = v["data_offsets"]
-            out.append(TensorInfo(name, v["dtype"], tuple(v["shape"]), path, start + b, e - b))
-    return sorted(out, key=lambda t: (str(t.file), t.offset))
+    for name, v in header.items():
+        if name == "__metadata__":
+            continue
+        b, e = v["data_offsets"]
+        out.append(TensorInfo(name, v["dtype"], tuple(v["shape"]), path, start + b, e - b))
+    return sorted(out, key=lambda t: t.offset)
+
+
+def list_tensors(model_dir) -> list[TensorInfo]:
+    """Every tensor of a model directory (or of one safetensors file), by file, then by offset."""
+    if Path(model_dir).is_file():
+        return file_tensors(model_dir)
+    return [t for path in shard_files(model_dir) for t in file_tensors(path)]
 
 
 def read(info: TensorInfo, rows: tuple[int, int] | None = None) -> np.ndarray:
@@ -92,6 +111,12 @@ def read(info: TensorInfo, rows: tuple[int, int] | None = None) -> np.ndarray:
     k = info.shape[-1]
     a = np.fromfile(info.file, dtype=dt, count=(r1 - r0) * k, offset=info.offset + r0 * k * dt.itemsize)
     return a.reshape(r1 - r0, k)
+
+
+def read_flat(info: TensorInfo, a: int, b: int) -> np.ndarray:
+    """Elements [a, b) of the flattened tensor."""
+    dt = np.dtype(NP_DTYPE[info.dtype])
+    return np.fromfile(info.file, dtype=dt, count=b - a, offset=info.offset + a * dt.itemsize)
 
 
 _SNAPSHOT = re.compile(r"models--(?P<org>[^/]+?)--(?P<name>[^/]+)/snapshots/(?P<rev>[0-9a-f]{40})")

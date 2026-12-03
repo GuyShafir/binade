@@ -1,0 +1,112 @@
+{
+ "packed": "/mnt/pack/Ergo-bf16-binade",
+ "source": {
+  "repo_id": "Amazon-FMR/Ergo-bf16",
+  "revision": "f47e685ec4b5095a0880e05cc514a4026859f9ed"
+ },
+ "mode": "restore",
+ "gpus": [
+  "Tesla T4",
+  "Tesla T4",
+  "Tesla T4",
+  "Tesla T4"
+ ],
+ "jobs": 8,
+ "only": "model-000[01][3-6]-*",
+ "files": 8,
+ "bytes": 279552213056,
+ "seconds": 342.32010574,
+ "mb_per_s": 816.6397718640761,
+ "all_match_source_sha256": true,
+ "sha256sum_equal_hub": 8,
+ "results": [
+  {
+   "file": "model-00003-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "b637cba497f163b340b83538ab1f368a879088e3df010f8c2da3628c72d84848",
+   "exact": true,
+   "seconds": 339.786724747,
+   "gpu": "0",
+   "sha256sum": "b637cba497f163b340b83538ab1f368a879088e3df010f8c2da3628c72d84848",
+   "hub_sha256": "b637cba497f163b340b83538ab1f368a879088e3df010f8c2da3628c72d84848",
+   "sha256sum_seconds": 97.03962386300003
+  },
+  {
+   "file": "model-00004-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "62fa159a66e10ca75b79ea24d8197680c37d9108a26f11b48840f567a77407af",
+   "exact": true,
+   "seconds": 337.41654533300004,
+   "gpu": "1",
+   "sha256sum": "62fa159a66e10ca75b79ea24d8197680c37d9108a26f11b48840f567a77407af",
+   "hub_sha256": "62fa159a66e10ca75b79ea24d8197680c37d9108a26f11b48840f567a77407af",
+   "sha256sum_seconds": 97.11124005599993
+  },
+  {
+   "file": "model-00005-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "5fd71fcef0564511c6b052036340ea36fb64ab7afc49f2e9051e9378af27c009",
+   "exact": true,
+   "seconds": 336.37195457,
+   "gpu": "2",
+   "sha256sum": "5fd71fcef0564511c6b052036340ea36fb64ab7afc49f2e9051e9378af27c009",
+   "hub_sha256": "5fd71fcef0564511c6b052036340ea36fb64ab7afc49f2e9051e9378af27c009",
+   "sha256sum_seconds": 97.03246452500002
+  },
+  {
+   "file": "model-00006-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "1f4fdb24eac61789ffd3951629f39d671d9a26e3af67209cfce0abd65ab61c41",
+   "exact": true,
+   "seconds": 336.81793157,
+   "gpu": "3",
+   "sha256sum": "1f4fdb24eac61789ffd3951629f39d671d9a26e3af67209cfce0abd65ab61c41",
+   "hub_sha256": "1f4fdb24eac61789ffd3951629f39d671d9a26e3af67209cfce0abd65ab61c41",
+   "sha256sum_seconds": 97.40764295500003
+  },
+  {
+   "file": "model-00013-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "2c6c8b06bcf31c12ce79259b1004b774a1143e82d23ea8dab553919e75b28194",
+   "exact": true,
+   "seconds": 336.95701745200006,
+   "gpu": "0",
+   "sha256sum": "2c6c8b06bcf31c12ce79259b1004b774a1143e82d23ea8dab553919e75b28194",
+   "hub_sha256": "2c6c8b06bcf31c12ce79259b1004b774a1143e82d23ea8dab553919e75b28194",
+   "sha256sum_seconds": 97.3331664289999
+  },
+  {
+   "file": "model-00014-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "59763d7afa38bdf8a9eb3b5fe0746495f27b9d75f9c6a07edec38b97e313519a",
+   "exact": true,
+   "seconds": 337.21699314600005,
+   "gpu": "1",
+   "sha256sum": "59763d7afa38bdf8a9eb3b5fe0746495f27b9d75f9c6a07edec38b97e313519a",
+   "hub_sha256": "59763d7afa38bdf8a9eb3b5fe0746495f27b9d75f9c6a07edec38b97e313519a",
+   "sha256sum_seconds": 96.7973112809999
+  },
+  {
+   "file": "model-00015-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "cb398419a66e057fc1733c28dfba0099fb2d0a4b9fa093d6c2b51d2de6c77ad9",
+   "exact": true,
+   "seconds": 336.59053425499997,
+   "gpu": "2",
+   "sha256sum": "cb398419a66e057fc1733c28dfba0099fb2d0a4b9fa093d6c2b51d2de6c77ad9",
+   "hub_sha256": "cb398419a66e057fc1733c28dfba0099fb2d0a4b9fa093d6c2b51d2de6c77ad9",
+   "sha256sum_seconds": 96.9070437370001
+  },
+  {
+   "file": "model-00016-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "50ec6a0e0434f11596941d1619eec3ca70ae62d116a079351a05c1132cda6f49",
+   "exact": true,
+   "seconds": 336.263100676,
+   "gpu": "3",
+   "sha256sum": "50ec6a0e0434f11596941d1619eec3ca70ae62d116a079351a05c1132cda6f49",
+   "hub_sha256": "50ec6a0e0434f11596941d1619eec3ca70ae62d116a079351a05c1132cda6f49",
+   "sha256sum_seconds": 97.27489063999997
+  }
+ ]
+}

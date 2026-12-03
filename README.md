@@ -35,6 +35,18 @@ On the RTX PRO 6000 the first token after a 40-token prompt takes 0.059 s for th
 
 Multi-row products in MLX's CUDA backend go to cuBLAS, which is closed. Its BF16 GEMM order can still be reproduced: each output is a sequence of tensor-core MMA steps along K, split-K partitions follow a fixed rule, and cuBLASLt reports which algorithm and split it chose. The algorithms differ by GPU (one of them, on the A100 and L4, sums K in two slices), so the fused prompt kernels run only for algorithms verified on that GPU (`binade/mlx/cublas_plan.py`, `tests/test_cuda_gemm.py`); anything else rebuilds BF16 weights for cuBLAS, which is exact by construction.
 
+## A checkpoint too large to run here: Amazon Ergo, 1.1 trillion parameters
+
+[Amazon-FMR/Ergo-bf16](https://huggingface.co/Amazon-FMR/Ergo-bf16) (a mixture of experts, 256 experts per layer, 65 weight files) is 2,215.7 GB in BF16. Packed it is **1,515.8 GB (68.4%)**: 700 GB less to download and keep, at 10.92 bits per weight. `binade unpack` writes the 65 files back byte for byte, each with the SHA-256 Amazon's repository lists for it, so whatever serves the original serves the restored directory.
+
+| check | result |
+|---|---|
+| each of the 65 shards decoded again right after packing (numpy decoder) and hashed | 65 / 65 equal the SHA-256 the Hub lists |
+| the finished pack decoded on 4 x T4, 8 processes (`binade unpack --check`) | 65 / 65; 2,215.7 GB in 31.0 min (1.19 GB/s) |
+| 8 shards restored to local SSD on 4 x T4, then hashed with `sha256sum` | 8 / 8 equal the Hub's; 279.6 GB in 342 s (817 MB/s) |
+
+Here the pack is a storage format: the runtime above runs on one GPU and does not serve a model this size. The pack was made without ever holding the checkpoint: `scripts/stream_pack.py` downloads, packs, checks and deletes one shard at a time (4.0 hours on one 112-vCPU Spot VM, 44 shards in flight). The first expert layer codes worst (12.17 and 12.48 bits per weight for its two expert stacks); layers 21 to 50 code at 10.71 to 10.82, the layers before and after them in between. Per file and per tensor kind: [results/Ergo-bf16/pack.md](results/Ergo-bf16/pack.md).
+
 ## Results on Apple Silicon
 
 Apple M4 Max, 48 GB, MLX 0.32.2.
@@ -107,7 +119,7 @@ prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
 print(generate(model, tokenizer, prompt, max_tokens=200))
 ```
 
-`binade unpack <packed-dir or Hub repo id> --out DIR` rebuilds the original BF16 checkpoint, bit for bit.
+`binade unpack <packed-dir or Hub repo id> --out DIR` writes the original checkpoint back. A pack holds each source file's header and SHA-256, so the weight files come back byte for byte, with the `sha256sum` of the files the publisher uploaded, and unpack refuses a file whose hash differs (`--check` verifies a pack that way without writing it; packs made before 0.1.4 hold no source header and come back tensor for tensor). `--jobs N` decodes N files at a time, by default one process per NVIDIA GPU; `--cpu` uses the numpy decoder, one process per core; `--stream` fetches a Hub pack one shard at a time and deletes each shard once restored, so the disk holds one copy. A rerun goes on where the last one stopped: restored files are left alone, and a `--check` continues from its `--report` file.
 
 ### In PyTorch: the pack as the original weights
 
@@ -118,6 +130,8 @@ model, tokenizer = load("Binade/Llama-3.1-8B-Instruct", device="cuda")   # the s
 ```
 
 The pack is decoded at load into the tensors the source checkpoint held, bit for bit, and given to the checkpoint's own transformers class. Everything computed afterwards is PyTorch's own arithmetic on the original weights, so the outputs are the original model's in PyTorch. This saves the download and the disk (a third of BF16), not GPU memory: the loaded model is BF16. Computing from the compressed layout, which is what saves memory, is the MLX runtime above; why that runtime is not in PyTorch yet is measured in [results/cuda/torch_order.md](results/cuda/torch_order.md). `binade.torch.state_dict(path)` gives the tensors without transformers. Checked against `from_pretrained` on the source checkpoint ([torch_load](results/torch_load.md)): every tensor identical and the same greedy generation on Llama 3.2 3B, Llama 3.1 8B, Gemma 4 E2B and Qwen3.5 4B.
+
+A model that needs several GPUs loads the way `from_pretrained` loads it: `load("Binade/Llama-3.1-8B-Instruct", device_map="auto")`, with `max_memory` if wanted. The map is computed by transformers' own code, each tensor is decoded onto the device its module was given, and the model is dispatched as `from_pretrained` dispatches it. On two L4s, for four `device_map` / `max_memory` settings: the same map, every one of 291 parameters on the same device with the same bits, and the same greedy generation as `from_pretrained` ([torch_multi_gpu](results/cuda-l4x2/Llama-3.1-8B-Instruct/torch_multi_gpu.md)). The loader also ends as `from_pretrained` ends: the checkpoint's generation config, and the Hub kernels transformers 5.25 turns on by default.
 
 Or serve it over mlx-lm's OpenAI-compatible HTTP API, for any chat client:
 
@@ -153,6 +167,8 @@ Up to four draft tokens keep every verify pass on the wide kernel (`results/*/se
 - `scripts/decode_speed.py`, `scripts/torch_bench.py` (PyTorch BF16 and DFloat11 on the same prompt), `scripts/self_draft_bench.py`, `scripts/matvec_bench.py`, `scripts/prefill_bench.py`, `scripts/prompt_speed.py`, `scripts/cuda_gemm_bench.py`: speed.
 - `scripts/cuda_exact_finite.py`: the CUDA runtime against MLX's BF16 product on data where every output shows the order of the sum; `scripts/torch_order_*.py`, `scripts/linear_chain_time.py`: which order PyTorch's BF16 linear layer sums in and how fast ([results/cuda/torch_order.md](results/cuda/torch_order.md)).
 - `scripts/torch_load_bench.py`: `binade.torch.load` against `from_pretrained` on the source checkpoint (tensors, generation, load time).
+- `scripts/torch_multi_gpu.py`: `binade.torch.load(device_map=...)` against `from_pretrained(device_map=...)` on several GPUs (the map, every parameter's device and bits, generation).
+- `scripts/stream_pack.py`: pack a Hub checkpoint too large to hold twice, one shard at a time, each decoded again and compared with the SHA-256 the Hub lists for the source file; `scripts/restore_check.py`: restore shards on this machine's GPUs and compare `sha256sum` with the Hub's; `scripts/storage_summary.py`: the results page of such a pack from its own records.
 - `scripts/fit_probe.py`: which variants load on a GPU; `scripts/reference_check.py`: MLX against the reference implementation.
 - `scripts/histogram.py`, `scripts/mutual_info.py`, `scripts/iid_model.py`, `scripts/entropy_floor.py`, `scripts/compare.py`, `scripts/exponent_patch.py`: the exponent statistics and how far the file sits from the entropy floor.
 - `pytest`: unit and kernel tests, including order-sensitive data that exposes any change in summation order.

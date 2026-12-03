@@ -1,0 +1,541 @@
+{
+ "packed": "/mnt/pack/Ergo-bf16-binade",
+ "mode": "check",
+ "decoder": "gpu",
+ "gpus": [
+  "Tesla T4",
+  "Tesla T4",
+  "Tesla T4",
+  "Tesla T4"
+ ],
+ "jobs": 8,
+ "stream": false,
+ "runs": 1,
+ "complete": true,
+ "files": 65,
+ "bytes": 2215736638984,
+ "seconds": 1861.1716165770001,
+ "all_match_source_sha256": true,
+ "results": [
+  {
+   "file": "model-00001-of-00065.safetensors",
+   "bytes": 12885983240,
+   "sha256": "26ba9f876dca26f015a5899f0cc4ae6e56bcda80379d4b715f6176dcaf130711",
+   "exact": true,
+   "seconds": 99.29692613499992,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00002-of-00065.safetensors",
+   "bytes": 1376977928,
+   "sha256": "d5570345637384892ff08be15b0fb5cc9a15acccb4846a54f844bc09edc58719",
+   "exact": true,
+   "seconds": 20.221058861000074,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00003-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "b637cba497f163b340b83538ab1f368a879088e3df010f8c2da3628c72d84848",
+   "exact": true,
+   "seconds": 225.79520174000004,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00004-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "62fa159a66e10ca75b79ea24d8197680c37d9108a26f11b48840f567a77407af",
+   "exact": true,
+   "seconds": 215.53395359699994,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00005-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "5fd71fcef0564511c6b052036340ea36fb64ab7afc49f2e9051e9378af27c009",
+   "exact": true,
+   "seconds": 213.959851049,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00006-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "1f4fdb24eac61789ffd3951629f39d671d9a26e3af67209cfce0abd65ab61c41",
+   "exact": true,
+   "seconds": 212.24199162900004,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00007-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "f3b64dc248b18b3c50de1fdac2a5cd35846112bcf9ebe201b8d56649c7b3e5d5",
+   "exact": true,
+   "seconds": 241.45591896099995,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00008-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "7ecf4bc62f5683469f2bf12430d90f2e81f089819a903995296e1f9060cd7697",
+   "exact": true,
+   "seconds": 240.015059242,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00009-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "73036e063d13603603dcc2f7398ee8198f0b15aef8b81a54ddb5dd88f3f43bc1",
+   "exact": true,
+   "seconds": 227.96605200699992,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00010-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "66bd4d8ee73b664dca77e397e720da386a6f74494a505b08be613461595f28a4",
+   "exact": true,
+   "seconds": 225.67604605399993,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00011-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "6f6074b685ecda424c8070e2f52cc6fe47ff74bcd4429c39c4bdb9329e06f3ec",
+   "exact": true,
+   "seconds": 219.6673687949999,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00012-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "63773b50cb362d63422345975a9e3c176e3d4ffec9a4408e3f0365db5b6c89f4",
+   "exact": true,
+   "seconds": 222.041984662,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00013-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "2c6c8b06bcf31c12ce79259b1004b774a1143e82d23ea8dab553919e75b28194",
+   "exact": true,
+   "seconds": 200.6703533739999,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00014-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "59763d7afa38bdf8a9eb3b5fe0746495f27b9d75f9c6a07edec38b97e313519a",
+   "exact": true,
+   "seconds": 198.91087664999986,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00015-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "cb398419a66e057fc1733c28dfba0099fb2d0a4b9fa093d6c2b51d2de6c77ad9",
+   "exact": true,
+   "seconds": 197.74209532300006,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00016-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "50ec6a0e0434f11596941d1619eec3ca70ae62d116a079351a05c1132cda6f49",
+   "exact": true,
+   "seconds": 197.31209145899993,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00017-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "6897eda11ca9948ab8499524dbb1a948b6249c4618a2a3e357bd8546d2dae1d9",
+   "exact": true,
+   "seconds": 222.64965444500012,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00018-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "20623717a20c238ef17602bc7a21cc5eaab50abe3a3278df4003c0946e211271",
+   "exact": true,
+   "seconds": 227.76835985799994,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00019-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "3dd1a8e4adca4f1bfc0f39fdd9f9c265f618a90a7f3e508b30d962955c6acfb3",
+   "exact": true,
+   "seconds": 239.31693773200004,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00020-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "120cba2ae93c8497e2b420bc40b8d992ecb6784be61f6e057dfba6204d724c3c",
+   "exact": true,
+   "seconds": 239.36818197000002,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00021-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "9770bc10629c6aadf26c0d12b5cf9b311aa705c60c05604c3883ee63086d938c",
+   "exact": true,
+   "seconds": 238.41391913599978,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00022-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "8a58531efccc3c8ef71a810c90402250e13eb01d3bb2f744e7b000a4aa55895c",
+   "exact": true,
+   "seconds": 238.5344466460001,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00023-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "aadbaf0b663d896b2e5d7804383bfe76c750b4d914c8e31f0ceb3e4a5b077dc2",
+   "exact": true,
+   "seconds": 238.2778548450001,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00024-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "d2f8838532fd79141578aa9a4bb2c76a8d5f0c82a760979a6d91c789c470336a",
+   "exact": true,
+   "seconds": 238.6826715740001,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00025-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "bf1ce4f0200afe4d2edd41849f23f27141ca7e4f7717360665902a469cc4fcd8",
+   "exact": true,
+   "seconds": 236.48133592400018,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00026-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "1ef862299395255e3e1d56120c68d2104de0023388a6617000b908b2e81834e5",
+   "exact": true,
+   "seconds": 235.63705933899973,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00027-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "b46390cf2151554d5865c44a72c25d1aad39c4ef5e0b20c7a3c6a1f088cce5e0",
+   "exact": true,
+   "seconds": 237.4305208349997,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00028-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "b9f0420923917d854848f2520e0d2a0e6496efc2ac65cb104894fa64ca72f97f",
+   "exact": true,
+   "seconds": 237.87918071100012,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00029-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "faa9046c7179009fafebdfd64629e80aa1eda08fce877338f5d8663eee8a1a3f",
+   "exact": true,
+   "seconds": 235.8422825800003,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00030-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "22448dcb995049e49dbf62a5b3288c341346eae35cc39218b415529c527b1c9d",
+   "exact": true,
+   "seconds": 235.76994520200014,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00031-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "0e90e16bc509daf1b1d462e2f58524992382121d0e269bbb55bac65748b5e097",
+   "exact": true,
+   "seconds": 237.7999735200001,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00032-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "3b5d0f72079d2d629f5befbea26c54d3222bede3f83be0587d4d73467ed0cca9",
+   "exact": true,
+   "seconds": 237.2029443739998,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00033-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "1d9feca11b4169c0f1c5d2c3f9038705486888c4403cf90775cb88607523ca25",
+   "exact": true,
+   "seconds": 236.4700101520002,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00034-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "63a82e783a9b9dcd3ec22cf69e7743fb3aef41f407d8adecb3624a53a12b13c9",
+   "exact": true,
+   "seconds": 235.44834498800037,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00035-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "11dd4f548dba27386940781db5549c54d49fb43eaa0f9720a09e05b8d446d17e",
+   "exact": true,
+   "seconds": 237.11342878999994,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00036-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "82a646c7a995fd3064d378a76d722c95438faa70995f67ecac8f9dec37e78397",
+   "exact": true,
+   "seconds": 238.17279464600006,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00037-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "9ccab885702e0de45ea10e37845ffa433a6950969417ff8b2d0acdc965b1a087",
+   "exact": true,
+   "seconds": 237.2656192469999,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00038-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "ba3993b34c6a61c0f3093cf2c8bda3625898b2151a0ab3a5694f22c208c01ac3",
+   "exact": true,
+   "seconds": 235.07071179700006,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00039-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "e260023cd37876963e31f6c01fd64891685778fb9820aeca12670867a9c6f5bc",
+   "exact": true,
+   "seconds": 236.9312730769998,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00040-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "a4535ed06bf12f4bc9f7e426a90c19b2247ea269d74770eb3edd6a26eb4f1a30",
+   "exact": true,
+   "seconds": 238.00494081000033,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00041-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "5881b29eace2ed3cbba4dba84e4273d62c3137d880c0d3c65f92eef325966ff7",
+   "exact": true,
+   "seconds": 237.09554226499995,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00042-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "db741998cb75d32b8f9b4262ae4b8db20dd1eb8cbf29fc49c47dfe77fb12dcfa",
+   "exact": true,
+   "seconds": 235.239323925,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00043-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "eda4f1a4361073468991a687c5cdcbdacb56e47b052cd59a34971d16cfad4212",
+   "exact": true,
+   "seconds": 237.72721733200024,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00044-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "69655bf853e4a8a9f525bbec7db52dee5b260d8b5e6216318286d447dad394ee",
+   "exact": true,
+   "seconds": 237.7165322689998,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00045-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "4beb1091bf9d54b6e9e5b5e44d47f451b8e12fb865d98129b64a231904cc4434",
+   "exact": true,
+   "seconds": 236.9595731219997,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00046-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "509ab182434b9ade10b603677bb129c5c4e694efcb1a1eeba028f60de33690b6",
+   "exact": true,
+   "seconds": 236.01817658599975,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00047-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "441817880b564f41ff7ed236ae61a90ac51cb20a0af3fe62f6b18dd64ad828a8",
+   "exact": true,
+   "seconds": 237.96865703899994,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00048-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "230170b780a04fa75c186a5525d04cb8dd7c1fb3ca0cb86798d7d9eb74402ca3",
+   "exact": true,
+   "seconds": 237.41594547600016,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00049-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "5ae08c95a6808088e0ca5d37a038197df8ece9a2ad96fd006df5779936d1f47e",
+   "exact": true,
+   "seconds": 236.2287983870001,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00050-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "373ba34ab20e285d2ca620999f78f8a9b31e6c1991b70c720adfcb25e742f204",
+   "exact": true,
+   "seconds": 236.74205793300007,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00051-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "249abed6c42a53a00a5ac542b473903654ca98bbb34194dd684ee43d0392cf72",
+   "exact": true,
+   "seconds": 238.63219286999993,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00052-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "a347a4100e2ee9f4b24316d076825fc90471d534801b7b1d111fd714cf707e6b",
+   "exact": true,
+   "seconds": 238.83494077800015,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00053-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "cdf23943fad84c94b21ccfeecd0237ba5b05841040c2a27c5c1ba4f356602c9f",
+   "exact": true,
+   "seconds": 236.862096113,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00054-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "fbb40fb2d2c499129039eafaced1b5bcb42d94c8e8a312e8bb691669f7ba3950",
+   "exact": true,
+   "seconds": 238.4434134789999,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00055-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "bff29adf2669df10456f5192c34932bddfef0d435d444d96b44f8698b0d52dd7",
+   "exact": true,
+   "seconds": 240.58791253799973,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00056-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "ce85f0e6f1c369b697df047f934fa7295a43f76600bb4430c3a1893d554b4f59",
+   "exact": true,
+   "seconds": 241.72306093199995,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00057-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "2c6d287c33086ac61476145d9206b4e886ec6bdb2f655b83823a375a5bccf700",
+   "exact": true,
+   "seconds": 239.5545557229998,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00058-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "93458095ec19323bca26063cfc89cbfee19e4f4a988b1ad81ee87869470f5929",
+   "exact": true,
+   "seconds": 239.4886573890003,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00059-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "b602921ed330ca88c56c602bdfaacde65eb0ddf3833b53892fcd86a6a9cc5620",
+   "exact": true,
+   "seconds": 228.7669318789999,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00060-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "63ce79bfc06f14116b9d3c01648f4424cf79ca8ee7d47dc9b55a0db25cd108d3",
+   "exact": true,
+   "seconds": 225.5920595980001,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00061-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "cee9d816a483cb9e5a91777542acf572c5ec4ffece2077ae66dc9666ca9aa25c",
+   "exact": true,
+   "seconds": 226.47090361300025,
+   "gpu": "1"
+  },
+  {
+   "file": "model-00062-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "cdb9ced69090893e7a426f1ac954db23f74de1a28bebf93b7dd7fbf0c4aa19f6",
+   "exact": true,
+   "seconds": 224.36704212199993,
+   "gpu": "0"
+  },
+  {
+   "file": "model-00063-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "7895dd44b088281dd54571cdf15bd4b40e147c9f131ff1d8e92580f8a72ed337",
+   "exact": true,
+   "seconds": 221.84426383900018,
+   "gpu": "3"
+  },
+  {
+   "file": "model-00064-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "8e8ad59a7f10c5b11f80b1678544b2499db30ec6567ed7a99bdcb831ed31120a",
+   "exact": true,
+   "seconds": 219.9778822369999,
+   "gpu": "2"
+  },
+  {
+   "file": "model-00065-of-00065.safetensors",
+   "bytes": 34944026632,
+   "sha256": "fbe28608a6a2d8cfbd7d7dcbecd440cf7e949a9aae7b6a0d07b55e92888e299b",
+   "exact": true,
+   "seconds": 201.67947970299974,
+   "gpu": "1"
+  }
+ ]
+}

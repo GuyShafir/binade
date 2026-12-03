@@ -1,0 +1,314 @@
+{
+ "packed": "Binade/Llama-3.1-8B-Instruct",
+ "source": "unsloth/Llama-3.1-8B-Instruct",
+ "source_revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5",
+ "pack_source": {
+  "repo_id": "unsloth/Llama-3.1-8B-Instruct",
+  "revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5"
+ },
+ "gpus": [
+  "NVIDIA L4",
+  "NVIDIA L4"
+ ],
+ "torch": "2.15.0+cu132",
+ "transformers": "5.25.0",
+ "accelerate": "1.16.0",
+ "model_class": "LlamaForCausalLM",
+ "pass": true,
+ "cases": [
+  {
+   "device_map": "auto",
+   "max_memory": null,
+   "devices_used": [
+    "0",
+    "1"
+   ],
+   "same_device_map": true,
+   "parameters": 291,
+   "parameters_differing": 0,
+   "same_buffers": true,
+   "same_generation": true,
+   "same_generation_config": true,
+   "hub_kernels": {
+    "from_pretrained": true,
+    "binade": true
+   },
+   "tokens": 48,
+   "allocated_gb": {
+    "from_pretrained": [
+     8.03,
+     8.03
+    ],
+    "binade": [
+     8.03,
+     8.03
+    ]
+   },
+   "load_seconds": {
+    "from_pretrained": 4.6,
+    "binade": 33.8
+   },
+   "map": {
+    "model.embed_tokens": "0",
+    "model.layers.0": "0",
+    "model.layers.1": "0",
+    "model.layers.2": "0",
+    "model.layers.3": "0",
+    "model.layers.4": "0",
+    "model.layers.5": "0",
+    "model.layers.6": "0",
+    "model.layers.7": "0",
+    "model.layers.8": "0",
+    "model.layers.9": "0",
+    "model.layers.10": "0",
+    "model.layers.11": "0",
+    "model.layers.12": "0",
+    "model.layers.13": "0",
+    "model.layers.14": "0",
+    "model.layers.15": "0",
+    "model.layers.16": "1",
+    "model.layers.17": "1",
+    "model.layers.18": "1",
+    "model.layers.19": "1",
+    "model.layers.20": "1",
+    "model.layers.21": "1",
+    "model.layers.22": "1",
+    "model.layers.23": "1",
+    "model.layers.24": "1",
+    "model.layers.25": "1",
+    "model.layers.26": "1",
+    "model.layers.27": "1",
+    "model.layers.28": "1",
+    "model.layers.29": "1",
+    "model.layers.30": "1",
+    "model.layers.31": "1",
+    "model.norm": "1",
+    "model.rotary_emb": "1",
+    "lm_head": "1"
+   },
+   "pass": true
+  },
+  {
+   "device_map": "balanced",
+   "max_memory": null,
+   "devices_used": [
+    "0",
+    "1"
+   ],
+   "same_device_map": true,
+   "parameters": 291,
+   "parameters_differing": 0,
+   "same_buffers": true,
+   "same_generation": true,
+   "same_generation_config": true,
+   "hub_kernels": {
+    "from_pretrained": true,
+    "binade": true
+   },
+   "tokens": 48,
+   "allocated_gb": {
+    "from_pretrained": [
+     8.03,
+     8.03
+    ],
+    "binade": [
+     8.03,
+     8.03
+    ]
+   },
+   "load_seconds": {
+    "from_pretrained": 3.4,
+    "binade": 22.5
+   },
+   "map": {
+    "model.embed_tokens": "0",
+    "model.layers.0": "0",
+    "model.layers.1": "0",
+    "model.layers.2": "0",
+    "model.layers.3": "0",
+    "model.layers.4": "0",
+    "model.layers.5": "0",
+    "model.layers.6": "0",
+    "model.layers.7": "0",
+    "model.layers.8": "0",
+    "model.layers.9": "0",
+    "model.layers.10": "0",
+    "model.layers.11": "0",
+    "model.layers.12": "0",
+    "model.layers.13": "0",
+    "model.layers.14": "0",
+    "model.layers.15": "0",
+    "model.layers.16": "1",
+    "model.layers.17": "1",
+    "model.layers.18": "1",
+    "model.layers.19": "1",
+    "model.layers.20": "1",
+    "model.layers.21": "1",
+    "model.layers.22": "1",
+    "model.layers.23": "1",
+    "model.layers.24": "1",
+    "model.layers.25": "1",
+    "model.layers.26": "1",
+    "model.layers.27": "1",
+    "model.layers.28": "1",
+    "model.layers.29": "1",
+    "model.layers.30": "1",
+    "model.layers.31": "1",
+    "model.norm": "1",
+    "model.rotary_emb": "1",
+    "lm_head": "1"
+   },
+   "pass": true
+  },
+  {
+   "device_map": "sequential",
+   "max_memory": {
+    "0": 6442450944,
+    "1": 21474836480
+   },
+   "devices_used": [
+    "0",
+    "1"
+   ],
+   "same_device_map": true,
+   "parameters": 291,
+   "parameters_differing": 0,
+   "same_buffers": true,
+   "same_generation": true,
+   "same_generation_config": true,
+   "hub_kernels": {
+    "from_pretrained": true,
+    "binade": true
+   },
+   "tokens": 48,
+   "allocated_gb": {
+    "from_pretrained": [
+     4.98,
+     11.08
+    ],
+    "binade": [
+     4.98,
+     11.08
+    ]
+   },
+   "load_seconds": {
+    "from_pretrained": 3.4,
+    "binade": 22.7
+   },
+   "map": {
+    "model.embed_tokens": "0",
+    "model.layers.0": "0",
+    "model.layers.1": "0",
+    "model.layers.2": "0",
+    "model.layers.3": "0",
+    "model.layers.4": "0",
+    "model.layers.5": "0",
+    "model.layers.6": "0",
+    "model.layers.7": "0",
+    "model.layers.8": "0",
+    "model.layers.9": "1",
+    "model.layers.10": "1",
+    "model.layers.11": "1",
+    "model.layers.12": "1",
+    "model.layers.13": "1",
+    "model.layers.14": "1",
+    "model.layers.15": "1",
+    "model.layers.16": "1",
+    "model.layers.17": "1",
+    "model.layers.18": "1",
+    "model.layers.19": "1",
+    "model.layers.20": "1",
+    "model.layers.21": "1",
+    "model.layers.22": "1",
+    "model.layers.23": "1",
+    "model.layers.24": "1",
+    "model.layers.25": "1",
+    "model.layers.26": "1",
+    "model.layers.27": "1",
+    "model.layers.28": "1",
+    "model.layers.29": "1",
+    "model.layers.30": "1",
+    "model.layers.31": "1",
+    "model.norm": "1",
+    "model.rotary_emb": "1",
+    "lm_head": "1"
+   },
+   "pass": true
+  },
+  {
+   "device_map": "auto",
+   "max_memory": {
+    "0": 6442450944,
+    "1": 21474836480
+   },
+   "devices_used": [
+    "0",
+    "1"
+   ],
+   "same_device_map": true,
+   "parameters": 291,
+   "parameters_differing": 0,
+   "same_buffers": true,
+   "same_generation": true,
+   "same_generation_config": true,
+   "hub_kernels": {
+    "from_pretrained": true,
+    "binade": true
+   },
+   "tokens": 48,
+   "allocated_gb": {
+    "from_pretrained": [
+     4.98,
+     11.08
+    ],
+    "binade": [
+     4.98,
+     11.08
+    ]
+   },
+   "load_seconds": {
+    "from_pretrained": 3.4,
+    "binade": 22.8
+   },
+   "map": {
+    "model.embed_tokens": "0",
+    "model.layers.0": "0",
+    "model.layers.1": "0",
+    "model.layers.2": "0",
+    "model.layers.3": "0",
+    "model.layers.4": "0",
+    "model.layers.5": "0",
+    "model.layers.6": "0",
+    "model.layers.7": "0",
+    "model.layers.8": "0",
+    "model.layers.9": "1",
+    "model.layers.10": "1",
+    "model.layers.11": "1",
+    "model.layers.12": "1",
+    "model.layers.13": "1",
+    "model.layers.14": "1",
+    "model.layers.15": "1",
+    "model.layers.16": "1",
+    "model.layers.17": "1",
+    "model.layers.18": "1",
+    "model.layers.19": "1",
+    "model.layers.20": "1",
+    "model.layers.21": "1",
+    "model.layers.22": "1",
+    "model.layers.23": "1",
+    "model.layers.24": "1",
+    "model.layers.25": "1",
+    "model.layers.26": "1",
+    "model.layers.27": "1",
+    "model.layers.28": "1",
+    "model.layers.29": "1",
+    "model.layers.30": "1",
+    "model.layers.31": "1",
+    "model.norm": "1",
+    "model.rotary_emb": "1",
+    "lm_head": "1"
+   },
+   "pass": true
+  }
+ ]
+}

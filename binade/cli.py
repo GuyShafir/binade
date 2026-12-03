@@ -15,3 +15,7 @@ def main():
     else:
         from .unpack import main as run
     run()
+
+
+if __name__ == "__main__":
+    main()

@@ -13,6 +13,12 @@ snapshot is a byte-identical copy of another repository (unsloth's ungated Llama
 license follow that original. Uploads with upload_large_folder (resumable),
 private unless --public, then compares the SHA-256 of every file on the Hub with the local file.
 --dry-run stops after staging, to read the card first. Needs `hf auth login` with write access.
+
+A pack made by scripts/stream_pack.py (it holds stream_pack.json) is a storage pack: a checkpoint
+too large for the runtime, published to be restored with `binade unpack`. Its check is the one
+stream_pack recorded (every shard decoded to the SHA-256 the Hub lists for the source file), its
+card is about restoring, with the GPU results in results/<model>/ (gpu_check.json,
+gpu_restore.json) when they exist, and --stage puts the hard-linked stage next to the pack.
 """
 
 import argparse
@@ -251,9 +257,105 @@ def card(base: str, orig: str, repo: str, name: str, model: str, meta: dict, pac
     return "\n".join(out)
 
 
+def storage_card(orig: str, repo: str, name: str, model: str, meta: dict, stream: dict, licensed: list[str]) -> str:
+    """The card of a storage pack: what it is, how to restore the source files, how it was checked."""
+    from huggingface_hub import model_info
+
+    cd = model_info(orig).card_data or {}
+    license_name = cd.get("license_name") or cd.get("license", "other")
+    license_link = next((n for n in licensed if n.startswith("LICENSE")), None) or cd.get("license_link")
+    gb_in, gb_out = meta["input_bytes"] / 1e9, meta["output_bytes"] / 1e9
+    bits = meta["packed_bits"] / meta["packed_numel"]
+    n = stream["shards"]
+    rev = meta["source"]["revision"]
+    publisher = orig.split("/")[0]
+    out_dir = repo.split("/")[-1]
+    res = f"{GITHUB}/blob/main/results/{model}"
+    check, restore = j(RES / model / "gpu_check.json"), j(RES / model / "gpu_restore.json")
+    how = {"numpy": "the numpy decoder"}.get(stream["args"]["check"], f"the GPU kernel ({stream['args']['check']})")
+
+    def gpus(r):
+        names = r.get("gpus") or []
+        return f"{len(names)} x {names[0]}" if names and len(set(names)) == 1 else ", ".join(names) or "the GPU"
+
+    def procs(r):
+        k = r.get("jobs") or max(1, len(r.get("gpus") or []))
+        return f"{k} processes" if k > 1 else "one process"
+
+    front = ["---", f"license: {cd.get('license', 'other')}"]
+    if cd.get("license_name"):
+        front.append(f"license_name: {cd['license_name']}")
+    if license_link:
+        front.append(f"license_link: {license_link}")
+    # no base_model (a lossless re-encoding is none of the Hub's relations) and no pipeline_tag: these
+    # files are restored, not served
+    front += ["library_name: binade", "tags:", "- binade", "- lossless-compression", "- bf16", "- cuda", "---", ""]
+    rows = [
+        f"| each source shard, hashed as it was packed | {n} / {n} equal the SHA-256 the Hub lists for [{orig}](https://huggingface.co/{orig}/tree/{rev}) |",
+        f"| each packed shard decoded again with {how} and hashed | {n} / {n} equal the same SHA-256 |",
+    ]
+    if check and check["all_match_source_sha256"]:
+        rows.append(f"| the finished pack decoded on {gpus(check)} ({procs(check)}) | {check['files']} / {check['files']} files hash to the source's SHA-256 ({check['bytes'] / 1e9:,.0f} GB in {check['seconds'] / 60:.0f} min, [gpu_check]({res}/gpu_check.json)) |")
+    if restore and restore["all_match_source_sha256"] and restore["sha256sum_equal_hub"] == restore["files"]:
+        rows.append(f"| {restore['files']} shards restored to disk on {gpus(restore)} ({procs(restore)}) and hashed with `sha256sum` | {restore['sha256sum_equal_hub']} / {restore['files']} equal the Hub's ({restore['bytes'] / 1e9:,.0f} GB in {restore['seconds'] / 60:.1f} min, [gpu_restore]({res}/gpu_restore.json)) |")
+    out = front + [
+        f"# {name}, losslessly compressed with Binade",
+        "",
+        f"[{orig}](https://huggingface.co/{orig}) packed with [Binade]({GITHUB}): **{gb_out:,.0f} GB instead of {gb_in:,.0f} GB** "
+        f"({bits:.2f} bits per weight instead of 16 in the packed tensors). `binade unpack` writes the {n} weight files back **byte for byte**: "
+        "each restored file has the SHA-256 the Hub lists for the original.",
+        "",
+        f"This is not a release by {publisher}. It is the same weights in a smaller container, made by the Binade project and distributed under the model's own license.",
+        "",
+        f"It is a format for downloading and storing the checkpoint. To run the model, restore it and follow [the original card](https://huggingface.co/{orig}): "
+        "the restored directory is the original one. (Binade's runtime, which computes from the compressed weights, runs on one GPU and does not serve a model this size.)",
+        "",
+        "## Restore the original checkpoint",
+        "",
+        "```",
+        'pip install "binade[cuda]>=0.1.4"    # Linux with NVIDIA GPUs (CUDA 12): decodes on every GPU',
+        'pip install "binade>=0.1.4"          # anywhere else: add --cpu below',
+        "",
+        f"binade unpack {repo} --out {out_dir} --stream",
+        "```",
+        "",
+        f"- `--stream` fetches one shard at a time and deletes it once restored, so the disk holds the restored checkpoint ({gb_in:,.0f} GB) and the shards in flight, not both copies.",
+        "- With several NVIDIA GPUs, one process per GPU decodes at a time; `--jobs N` changes the number, `--cpu` uses the numpy decoder with one process per core.",
+        "- A restore that was interrupted goes on where it stopped: run the same command again, and the files already restored are left alone.",
+        "- Each restored file is hashed as it is written and refused unless its SHA-256 is the original file's. "
+        f"`binade unpack {repo} --check --stream` checks the whole pack that way without writing it.",
+        f"- To check it yourself: `sha256sum {out_dir}/*.safetensors`, against the hashes on the original repository's file pages.",
+        "",
+        "## How this pack was checked",
+        "",
+        "| check | result |",
+        "|---|---|",
+        *rows,
+        "",
+        f"The per-file hashes and times: [stream_pack.json]({res}/stream_pack.json), also in this repository.",
+        "",
+        "## What is inside",
+        "",
+        f"- {len(meta['tensors']):,} BF16 matrices ({meta['packed_numel'] / 1e12:.3f} trillion weights) are coded: each weight's exponent by its frequency rank, the sign and mantissa as they are "
+        f"([paper]({GITHUB}/blob/main/paper/binade.pdf)). Everything else (float32 tensors, norms, the tokenizer and configuration files) is stored as it was.",
+        "- Each shard carries its source file's header and SHA-256, which is how the files come back byte for byte.",
+        "- The Hub tags this repository 8-bit, and counts its parameters by bytes, because the packed bytes are stored as uint8 tensors. The weights are the full BF16 weights.",
+        "",
+        "## License",
+        "",
+        f"The weights keep the model's license: {license_name}" + (f" ([terms]({license_link}), carried in this repository)" if license_link else "") + ". "
+        "Use of these weights follows it, as use of the original weights does. Binade itself is Apache-2.0.",
+        "",
+        f"Packed by Binade format {meta['binade']['version']} at commit `{meta['git'][:7]}` of the development repository, from revision `{rev[:12]}` of the original.",
+        "",
+    ]
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("packed", type=Path)
+    ap.add_argument("--stage", type=Path, help="where to stage the upload (default models/hf-staging/<repo name>; give a directory on the pack's filesystem so the shards are hard links)")
     ap.add_argument("--repo", required=True, help="Hub repo id, e.g. binade/gemma-4-12B-it")
     ap.add_argument("--name", help="display name for the card (default: the base repo's name)")
     ap.add_argument("--public", action="store_true", help="create the repo public (default private)")
@@ -262,10 +364,16 @@ def main():
     meta = json.loads((args.packed / "binade_pack.json").read_text())
     base = meta["source"]["repo_id"]
     model = base.split("/")[-1]
-    meta = verified(args.packed, model)
-    orig = origin(model, meta)
+    stream = j(args.packed / "stream_pack.json")
+    if stream:  # a storage pack: stream_pack checked every shard against the Hub's hash of its source
+        if not stream["all_sha256_equal_hub"] or stream["output_bytes"] != meta["output_bytes"] or stream["shards"] != len(meta["source_files"]):
+            raise SystemExit(f"{args.packed}: stream_pack.json does not report this pack as checked")
+        orig = base
+    else:
+        meta = verified(args.packed, model)
+        orig = origin(model, meta)
 
-    stage = REPO / "models" / "hf-staging" / args.repo.split("/")[-1]
+    stage = args.stage or REPO / "models" / "hf-staging" / args.repo.split("/")[-1]
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
@@ -282,12 +390,14 @@ def main():
         except OSError:
             shutil.copy2(f, stage / f.name)
     meta = dict(meta)
-    meta["source"] = dict(meta["source"], path=st.display_path(meta["source"]["path"]))
+    if "path" in meta["source"]:
+        meta["source"] = dict(meta["source"], path=st.display_path(meta["source"]["path"]))
     (stage / "binade_pack.json").write_text(json.dumps(meta, indent=1) + "\n")
     from huggingface_hub import model_info
 
     licensed = license_files(orig, (model_info(orig).card_data or {}).get("license"), stage)
-    (stage / "README.md").write_text(card(base, orig, args.repo, args.name or model, model, meta, args.packed, licensed))
+    text = storage_card(orig, args.repo, args.name or model, model, meta, stream, licensed) if stream else card(base, orig, args.repo, args.name or model, model, meta, args.packed, licensed)
+    (stage / "README.md").write_text(text)
     leaks = [f.name for f in stage.iterdir() if f.is_file() and f.suffix in (".json", ".md", ".jinja", ".txt", "") and str(Path.home()) in f.read_text(errors="ignore")]
     if leaks:
         raise SystemExit(f"local paths left in {leaks}")

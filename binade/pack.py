@@ -7,13 +7,21 @@ original shape), name.table and the exponent coding: format 1 (binade/format.py)
 name.meta, name.idx, name.esc; format 2, Rice (binade/rice.py), name.meta, name.bits,
 name.roff. Everything else is copied byte for byte. Shard names follow the input, so the
 input index maps one to one.
+
+Each packed shard also carries its source file's header (binade_source_header) and SHA-256
+(binade_source_sha256), and the pack the source's index (binade_source_index.json), so
+`binade unpack` writes the source checkpoint back byte for byte and checks the hash.
 """
 
 import argparse
+import base64
+import hashlib
 import json
 import shutil
+import struct
 import subprocess
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -69,7 +77,8 @@ def spans(info: st.TensorInfo, chunk: int = CHUNK):
     return [(r, min(info.rows, r + step)) for r in range(0, info.rows, step)]
 
 
-def pack_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK, version: str = VERSION) -> dict:
+def pack_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK, version: str = VERSION, seen=None) -> dict:
+    """`seen(array)` is called with every block of the tensor, in file order (the source hash)."""
     hist = np.zeros(256, np.int64)
     for span in spans(info, chunk):
         hist += np.bincount(bf16.exponent(st.read(info, span)).ravel(), minlength=256)
@@ -79,6 +88,8 @@ def pack_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK, version: 
     w.begin(info.name + ".raw", "U8", info.shape)
     for span in spans(info, chunk):
         u = st.read(info, span)
+        if seen:
+            seen(u)
         w.write(bf16.raw(u))
         parts.append(code(bf16.exponent(u), table, rank))
     w.end()
@@ -92,26 +103,50 @@ def pack_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK, version: 
         bits = 8 * info.numel + 8 * table.size + 8 * meta.size + 32 * idx.size + 8 * esc.size
         return {**out, "ntiles": int(meta.size), "escapes": int(esc.size), "bits": bits}
     base = np.cumsum([0] + [p.bits.size for p in parts[:-1]])
+    nwords = sum(p.bits.size for p in parts)
     meta = np.concatenate([p.meta for p in parts])
-    words = np.concatenate([p.bits for p in parts])
     roff = np.concatenate([p.roff.astype(np.uint64) + int(b) for p, b in zip(parts, base)])
-    if words.size >= 1 << 32:
-        raise ValueError(f"{info.name}: {words.size} words overflow uint32 row offsets")
+    if nwords >= 1 << 32:
+        raise ValueError(f"{info.name}: {nwords} words overflow uint32 row offsets")
     w.add(info.name + ".meta", meta)
-    w.add(info.name + ".bits", words)
+    w.begin(info.name + ".bits", "U32", [nwords])  # block by block: an 8.6 billion weight stack has a 4 GB stream
+    for i, p in enumerate(parts):
+        w.write(p.bits)
+        parts[i] = None
+    w.end()
     w.add(info.name + ".roff", roff.astype(np.uint32))
-    bits = 8 * info.numel + 8 * table.size + 8 * meta.size + 32 * words.size + 32 * roff.size
+    bits = 8 * info.numel + 8 * table.size + 8 * meta.size + 32 * nwords + 32 * roff.size
     return {**out, "ntiles": int(meta.size), "bits": bits}
 
 
-def copy_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK) -> None:
-    w.begin(info.name, info.dtype, info.shape)
+def blocks(info: st.TensorInfo, chunk: int = CHUNK):
+    """A stored tensor's data in file order, in blocks of at most about `chunk` elements."""
     if len(info.shape) < 2:
-        w.write(st.read(info))
+        yield st.read(info)
     else:
         for span in spans(info, chunk):
-            w.write(st.read(info, span))
+            yield st.read(info, span)
+
+
+def copy_tensor(w: st.Writer, info: st.TensorInfo, chunk: int = CHUNK, seen=None) -> None:
+    w.begin(info.name, info.dtype, info.shape)
+    for a in blocks(info, chunk):
+        if seen:
+            seen(a)
+        w.write(a)
     w.end()
+
+
+def contiguous(infos, path: Path) -> bool:
+    """Whether the file is its header followed by the tensors' bytes back to back in offset order
+    and nothing else (what safetensors writers produce): then the header and the tensors give the
+    file back byte for byte."""
+    pos = st.read_header(path)[1]
+    for i in infos:
+        if i.offset != pos:
+            return False
+        pos += i.nbytes
+    return pos == path.stat().st_size
 
 
 def _reserve(infos, classes, metadata) -> int:
@@ -119,58 +154,97 @@ def _reserve(infos, classes, metadata) -> int:
     return n + len(json.dumps(metadata)) + 4096
 
 
-def pack_model(src: Path, out: Path, classes=CLASSES, chunk: int = CHUNK, log=print, version: str = VERSION) -> dict:
-    if version not in PARTS:
-        raise ValueError(f"unknown Binade format {version!r}")
-    t0 = time.perf_counter()
-    out.mkdir(parents=True, exist_ok=True)
-    infos = st.list_tensors(src)
-    need = sum(i.nbytes for i in infos)
-    free = shutil.disk_usage(out).free
-    if free < need:
-        raise OSError(f"{out}: {free / 1e9:.1f} GB free, packing may need up to {need / 1e9:.1f} GB")
+def pack_shard(shard: Path, out_file: Path, classes=CLASSES, chunk: int = CHUNK, log=print, version: str = VERSION) -> dict:
+    """Pack one safetensors file into `out_file`. Returns the shard's part of the pack report:
+    file, weight_map, tensors, input_bytes, output_bytes and source_sha256 (the SHA-256 of the
+    source file, hashed from the bytes as they were packed; None for a file whose data section
+    is not contiguous, which unpack then rewrites tensor by tensor under a new header)."""
+    shard, out_file = Path(shard), Path(out_file)
+    infos = st.file_tensors(shard)
+    packed = {i.name: list(i.shape) for i in infos if packable(i, classes)}
+    metadata = {"format": "binade", "binade_version": version, "binade_tile": str(TILE), "binade_tensors": json.dumps(packed)}
+    digest = None
+    if contiguous(infos, shard):
+        header = st.raw_header(shard)
+        digest = hashlib.sha256(struct.pack("<Q", len(header)) + header)
+        metadata["binade_source_header"] = base64.b64encode(zlib.compress(header, 9)).decode()
+        metadata["binade_source_sha256"] = "0" * 64  # reserves the space; set once the data is read
+    seen = digest.update if digest else None
+    w = st.Writer(out_file, _reserve(infos, classes, metadata), metadata)
     weight_map, tensors = {}, {}
-    for shard in st.shard_files(src):
-        shard_infos = [i for i in infos if i.file == shard]
-        packed = {i.name: list(i.shape) for i in shard_infos if packable(i, classes)}
-        metadata = {"format": "binade", "binade_version": version, "binade_tile": str(TILE), "binade_tensors": json.dumps(packed)}
-        w = st.Writer(out / shard.name, _reserve(shard_infos, classes, metadata), metadata)
-        for i in shard_infos:
-            ts = time.perf_counter()
-            if i.name in packed:
-                tensors[i.name] = pack_tensor(w, i, chunk, version)
-                names = [f"{i.name}.{s}" for s in PARTS[version]]
-                log(f"packed {i.name} {i.shape}: {tensors[i.name]['bits'] / i.numel:.3f} bits/weight, {time.perf_counter() - ts:.1f}s")
-            else:
-                copy_tensor(w, i, chunk)
-                names = [i.name]
-            weight_map.update({n: shard.name for n in names})
-        w.close()
+    for i in infos:
+        ts = time.perf_counter()
+        if i.name in packed:
+            tensors[i.name] = pack_tensor(w, i, chunk, version, seen)
+            names = [f"{i.name}.{s}" for s in PARTS[version]]
+            log(f"packed {i.name} {i.shape}: {tensors[i.name]['bits'] / i.numel:.3f} bits/weight, {time.perf_counter() - ts:.1f}s")
+        else:
+            copy_tensor(w, i, chunk, seen)
+            names = [i.name]
+        weight_map.update({n: out_file.name for n in names})
+    if digest:
+        w.metadata["binade_source_sha256"] = digest.hexdigest()
+    w.close()
+    return {
+        "file": shard.name,
+        "weight_map": weight_map,
+        "tensors": tensors,
+        "input_bytes": shard.stat().st_size,
+        "output_bytes": out_file.stat().st_size,
+        "source_sha256": digest.hexdigest() if digest else None,
+    }
 
+
+SOURCE_INDEX = "binade_source_index.json"  # the source's model.safetensors.index.json, as stored
+
+
+def finish_pack(src: Path, out: Path, shards: list[dict], classes=CLASSES, version: str = VERSION, seconds: float = 0.0, source: dict | None = None) -> dict:
+    """Write what a pack holds besides its shards: the source's other files, the index of the
+    packed tensors, the source's own index under SOURCE_INDEX, and binade_pack.json (returned).
+    `shards`: pack_shard's results. `source`: provenance when `src` is not an HF cache snapshot."""
     # config.json stays the original model's: the Binade marker lives in binade_pack.json (pack_meta),
     # so the Hugging Face Hub does not take a Binade checkpoint for a quantization of its base model
     for f in src.iterdir():
         if f.is_file() and not f.name.endswith(".safetensors") and f.name != "model.safetensors.index.json":
             shutil.copy(f, out / f.name)
-    files = sorted(set(weight_map.values()))
-    total = sum((out / f).stat().st_size for f in files)
+    if (src / "model.safetensors.index.json").exists():
+        shutil.copy(src / "model.safetensors.index.json", out / SOURCE_INDEX)
+    shards = sorted(shards, key=lambda r: r["file"])
+    weight_map = {n: f for r in shards for n, f in r["weight_map"].items()}
+    tensors = {n: t for r in shards for n, t in r["tensors"].items()}
+    total = sum(r["output_bytes"] for r in shards)
     (out / "model.safetensors.index.json").write_text(json.dumps({"metadata": {"total_size": total}, "weight_map": weight_map}, indent=1) + "\n")
 
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
     report = {
-        "source": st.provenance(src),
+        "source": source or st.provenance(src),
         "binade": quant(version),
         "classes": list(classes),
         "git": commit,
-        "seconds": time.perf_counter() - t0,
-        "input_bytes": sum((src / f.name).stat().st_size for f in st.shard_files(src)),
+        "seconds": seconds,
+        "input_bytes": sum(r["input_bytes"] for r in shards),
         "output_bytes": total,
         "packed_numel": sum(t["numel"] for t in tensors.values()),
         "packed_bits": sum(t["bits"] for t in tensors.values()),
+        "source_files": {r["file"]: {"bytes": r["input_bytes"], "sha256": r["source_sha256"]} for r in shards},
         "tensors": tensors,
     }
     (out / "binade_pack.json").write_text(json.dumps(report, indent=1) + "\n")
     return report
+
+
+def pack_model(src: Path, out: Path, classes=CLASSES, chunk: int = CHUNK, log=print, version: str = VERSION) -> dict:
+    if version not in PARTS:
+        raise ValueError(f"unknown Binade format {version!r}")
+    t0 = time.perf_counter()
+    out.mkdir(parents=True, exist_ok=True)
+    files = st.shard_files(src)
+    need = sum(f.stat().st_size for f in files)
+    free = shutil.disk_usage(out).free
+    if free < need:
+        raise OSError(f"{out}: {free / 1e9:.1f} GB free, packing may need up to {need / 1e9:.1f} GB")
+    shards = [pack_shard(f, out / f.name, classes, chunk, log, version) for f in files]
+    return finish_pack(src, out, shards, classes, version, time.perf_counter() - t0)
 
 
 def main():
@@ -182,11 +256,8 @@ def main():
     ap.add_argument("--format", default=VERSION, choices=sorted(PARTS), help="1: fixed width with escapes; 2: Rice (smaller, decoded to R4 at load)")
     args = ap.parse_args()
     r = pack_model(st.resolve(args.model, args.revision), args.out, tuple(args.classes.split(",")), version=args.format)
-    print(
-        f"{r['input_bytes'] / 1e9:.2f} GB -> {r['output_bytes'] / 1e9:.2f} GB "
-        f"({r['output_bytes'] / r['input_bytes']:.1%}); packed weights {r['packed_bits'] / r['packed_numel']:.3f} bits/weight; "
-        f"{r['seconds'] / 60:.1f} min"
-    )
+    rate = f"packed weights {r['packed_bits'] / r['packed_numel']:.3f} bits/weight" if r["packed_numel"] else f"no tensor in the classes {args.classes} (add `other` to pack every BF16 matrix)"
+    print(f"{r['input_bytes'] / 1e9:.2f} GB -> {r['output_bytes'] / 1e9:.2f} GB ({r['output_bytes'] / r['input_bytes']:.1%}); {rate}; {r['seconds'] / 60:.1f} min")
 
 
 if __name__ == "__main__":

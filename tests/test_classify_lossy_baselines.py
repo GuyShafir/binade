@@ -33,6 +33,19 @@ L = "model.language_model.layers.7."
         ("model.language_model.layers.3.linear_attn.in_proj_a.weight", (32, 4096), "other", "other"),
         ("model.visual.blocks.0.attn.qkv.weight", (3456, 1152), "mm", "mm"),
         ("mtp.layers.0.mlp.gate_proj.weight", (12288, 4096), "linear", "mlp"),
+        # Amazon Ergo: expert stacks and the shared expert under bare names, wqkv / wo attention
+        ("layers.1.feed_forward.down_proj", (256, 4096, 8192), "linear", "experts"),
+        ("layers.1.feed_forward.up_proj", (256, 8192, 4096), "linear", "experts"),
+        ("layers.1.feed_forward.shared_down_proj", (8192, 8192), "linear", "mlp"),
+        ("layers.1.feed_forward.shared_up_proj", (8192, 8192), "linear", "mlp"),
+        ("layers.1.attention.wqkv.weight", (10240, 8192), "linear", "attn"),
+        ("layers.1.attention.wo.weight", (8192, 8192), "linear", "attn"),
+        ("layers.0.feed_forward.up.weight", (32768, 8192), "linear", "mlp"),
+        ("layers.0.feed_forward.down.weight", (8192, 32768), "linear", "mlp"),
+        ("layers.1.feed_forward.gate_kernel", (8192, 256), "other", "other"),
+        ("layers.1.feed_forward.expert_output_norm.scale", (256, 8192), "other", "norm"),
+        ("output.weight", (262144, 8192), "embed", "lm_head"),
+        ("tok_embeddings.weight", (262144, 8192), "embed", "embed_tokens"),
     ],
 )
 def test_classify(name, shape, cls, sub):
