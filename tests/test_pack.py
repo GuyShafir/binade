@@ -271,3 +271,18 @@ def test_unpack_goes_on_where_it_stopped(tmp_path):
     assert [r.get("resumed", False) for r in second["results"]] == [True, False]
     # another run's report is not continued
     assert subprocess.run([sys.executable, "-m", "binade.unpack", str(out / names[0]), "--check", "--cpu", "--report", str(report)], capture_output=True).returncode != 0
+
+
+def test_unpack_refuses_an_incomplete_pack(tmp_path):
+    from binade.unpack import unpack
+
+    src = _ergo_like(tmp_path)
+    out = tmp_path / "packed"
+    pack_model(src, out, chunk=5000, log=lambda *_: None)
+    (out / "model-00002-of-00002.safetensors").unlink()  # as if the pack were still being uploaded
+    with pytest.raises(ValueError, match="1 of the pack's 2 weight files are not there"):
+        unpack(str(out), tmp_path / "back", 1, False, log=lambda *a, **k: None)
+    assert not (tmp_path / "back" / "config.json").exists()
+    # one file on request is still served
+    r = unpack(str(out), None, 1, False, only="model-00001-*", log=lambda *a, **k: None)
+    assert len(r) == 1 and r[0]["exact"]

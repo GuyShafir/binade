@@ -37,13 +37,19 @@ Multi-row products in MLX's CUDA backend go to cuBLAS, which is closed. Its BF16
 
 ## A checkpoint too large to run here: Amazon Ergo, 1.1 trillion parameters
 
-[Amazon-FMR/Ergo-bf16](https://huggingface.co/Amazon-FMR/Ergo-bf16) (a mixture of experts, 256 experts per layer, 65 weight files) is 2,215.7 GB in BF16. Packed it is **1,515.8 GB (68.4%)**: 700 GB less to download and keep, at 10.92 bits per weight. `binade unpack` writes the 65 files back byte for byte, each with the SHA-256 Amazon's repository lists for it, so whatever serves the original serves the restored directory.
+[Amazon-FMR/Ergo-bf16](https://huggingface.co/Amazon-FMR/Ergo-bf16) (a mixture of experts, 256 experts per layer, 65 weight files) is 2,215.7 GB in BF16. Packed it is **1,515.8 GB (68.4%)**: 700 GB less to download and keep, at 10.92 bits per weight. `binade unpack` writes the 65 files back byte for byte, each with the SHA-256 Amazon's repository lists for it, so whatever serves the original serves the restored directory. The pack is on the Hub as [Binade/Ergo-bf16](https://huggingface.co/Binade/Ergo-bf16):
+
+```
+pip install "binade[cuda]"            # Linux with NVIDIA GPUs; plain `binade` and --cpu anywhere else
+binade unpack Binade/Ergo-bf16 --out Ergo-bf16 --stream
+```
 
 | check | result |
 |---|---|
 | each of the 65 shards decoded again right after packing (numpy decoder) and hashed | 65 / 65 equal the SHA-256 the Hub lists |
 | the finished pack decoded on 4 x T4, 8 processes (`binade unpack --check`) | 65 / 65; 2,215.7 GB in 31.0 min (1.19 GB/s) |
 | 8 shards restored to local SSD on 4 x T4, then hashed with `sha256sum` | 8 / 8 equal the Hub's; 279.6 GB in 342 s (817 MB/s) |
+| one shard streamed back from the Hub repository by the PyPI release (`binade unpack Binade/Ergo-bf16 --check --stream --only`) | equal to the SHA-256 of Amazon's file ([hub_check](results/Ergo-bf16/hub_check.json)) |
 
 Here the pack is a storage format: the runtime above runs on one GPU and does not serve a model this size. The pack was made without ever holding the checkpoint: `scripts/stream_pack.py` downloads, packs, checks and deletes one shard at a time (4.0 hours on one 112-vCPU Spot VM, 44 shards in flight). The first expert layer codes worst (12.17 and 12.48 bits per weight for its two expert stacks); layers 21 to 50 code at 10.71 to 10.82, the layers before and after them in between. Per file and per tensor kind: [results/Ergo-bf16/pack.md](results/Ergo-bf16/pack.md).
 
@@ -100,7 +106,7 @@ pip install -e ".[dev,eval,figures]"                  # add cuda on Linux: ".[de
 
 ## Use
 
-Load a published Binade model straight from the Hugging Face Hub: the [Binade](https://huggingface.co/Binade) organization has Gemma 4 E2B, E4B, 12B, 26B-A4B and 31B, Qwen3.5 4B and 9B, and Llama 3.1 8B and 3.2 3B Instruct. Or pack one yourself from the Hugging Face cache or a local directory:
+Load a published Binade model straight from the Hugging Face Hub: the [Binade](https://huggingface.co/Binade) organization has Gemma 4 E2B, E4B, 12B, 26B-A4B and 31B, Qwen3.5 4B and 9B, and Llama 3.1 8B and 3.2 3B Instruct (and Amazon Ergo as a storage pack, above). Or pack one yourself from the Hugging Face cache or a local directory:
 
 ```
 hf download google/gemma-4-12B-it
@@ -119,7 +125,7 @@ prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
 print(generate(model, tokenizer, prompt, max_tokens=200))
 ```
 
-`binade unpack <packed-dir or Hub repo id> --out DIR` writes the original checkpoint back. A pack holds each source file's header and SHA-256, so the weight files come back byte for byte, with the `sha256sum` of the files the publisher uploaded, and unpack refuses a file whose hash differs (`--check` verifies a pack that way without writing it; packs made before 0.1.4 hold no source header and come back tensor for tensor). `--jobs N` decodes N files at a time, by default one process per NVIDIA GPU; `--cpu` uses the numpy decoder, one process per core; `--stream` fetches a Hub pack one shard at a time and deletes each shard once restored, so the disk holds one copy. A rerun goes on where the last one stopped: restored files are left alone, and a `--check` continues from its `--report` file.
+`binade unpack <packed-dir or Hub repo id> --out DIR` writes the original checkpoint back. A pack holds each source file's header and SHA-256, so the weight files come back byte for byte, with the `sha256sum` of the files the publisher uploaded, and unpack refuses a file whose hash differs (`--check` verifies a pack that way without writing it; packs made before 0.1.4 hold no source header and come back tensor for tensor). `--jobs N` decodes N files at a time, by default one process per NVIDIA GPU; `--cpu` uses the numpy decoder, one process per core; `--stream` fetches a Hub pack one shard at a time and deletes each shard once restored, so the disk holds one copy. A rerun goes on where the last one stopped: restored files are left alone, and a `--check` continues from its `--report` file. A pack whose weight files are not all there (a repository still being uploaded) is refused.
 
 ### In PyTorch: the pack as the original weights
 

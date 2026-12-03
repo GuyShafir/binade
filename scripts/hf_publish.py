@@ -374,9 +374,11 @@ def main():
         orig = origin(model, meta)
 
     stage = args.stage or REPO / "models" / "hf-staging" / args.repo.split("/")[-1]
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage.mkdir(parents=True)
+    if stage.exists():  # .cache is upload_large_folder's state: an interrupted upload goes on from it
+        for f in stage.iterdir():
+            if f.name != ".cache":
+                shutil.rmtree(f) if f.is_dir() else f.unlink()
+    stage.mkdir(parents=True, exist_ok=True)
     for f in sorted(args.packed.iterdir()):
         if f.name in ("README.md", "binade_pack.json") or not f.is_file():
             continue
@@ -409,8 +411,10 @@ def main():
 
     api = HfApi()
     api.create_repo(args.repo, repo_type="model", private=not args.public, exist_ok=True)
-    api.upload_large_folder(repo_id=args.repo, repo_type="model", folder_path=stage)
-    files = sorted(f for f in stage.iterdir() if f.is_file())  # upload_large_folder keeps its state in stage/.cache
+    # a storage pack is of no use half uploaded: its card goes up last, once every file is there and its hash checked
+    card_last = bool(stream)
+    api.upload_large_folder(repo_id=args.repo, repo_type="model", folder_path=stage, ignore_patterns=["README.md"] if card_last else None)
+    files = sorted(f for f in stage.iterdir() if f.is_file() and not (card_last and f.name == "README.md"))  # upload_large_folder keeps its state in stage/.cache
     remote = {p.path: p for p in api.get_paths_info(args.repo, [f.name for f in files], expand=True)}
     bad = []
     for f in files:
@@ -420,7 +424,9 @@ def main():
             bad.append(f.name)
     if bad:
         raise SystemExit(f"uploaded files differ from the local ones: {bad}")
-    print(f"https://huggingface.co/{args.repo}: {len(remote)} files, hashes match the local pack ({'public' if args.public else 'private'})")
+    if card_last:
+        api.upload_file(path_or_fileobj=stage / "README.md", path_in_repo="README.md", repo_id=args.repo, repo_type="model", commit_message="Model card")
+    print(f"https://huggingface.co/{args.repo}: {len(remote) + card_last} files, hashes match the local pack ({'public' if args.public else 'private'})")
 
 
 if __name__ == "__main__":

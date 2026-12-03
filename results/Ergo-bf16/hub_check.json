@@ -1,0 +1,24 @@
+{
+ "packed": "Binade/Ergo-bf16",
+ "mode": "check",
+ "decoder": "gpu",
+ "gpus": [],
+ "jobs": null,
+ "stream": true,
+ "runs": 1,
+ "complete": true,
+ "files": 1,
+ "bytes": 1376977928,
+ "seconds": 27.384487917181104,
+ "all_match_source_sha256": true,
+ "results": [
+  {
+   "file": "model-00002-of-00065.safetensors",
+   "bytes": 1376977928,
+   "sha256": "d5570345637384892ff08be15b0fb5cc9a15acccb4846a54f844bc09edc58719",
+   "exact": true,
+   "seconds": 23.056527249980718,
+   "gpu": null
+  }
+ ]
+}

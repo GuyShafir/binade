@@ -345,6 +345,10 @@ def unpack(packed: str, out: Path | None, jobs: int | None = None, gpu: bool = T
     if out:
         out.mkdir(parents=True, exist_ok=True)
     known = json.loads((root / "binade_pack.json").read_text()).get("source_files", {}) if (root / "binade_pack.json").exists() else {}
+    present = set(files) if stream else {f for f in files if (root / f).exists()}
+    absent = sorted((set(known) | set(files)) - present) if not only else []
+    if absent:  # a pack still being uploaded or downloaded would otherwise restore as a smaller checkpoint
+        raise ValueError(f"{packed}: {len(absent)} of the pack's {len(set(known) | set(files))} weight files are not there ({absent[0]}{', ...' if len(absent) > 1 else ''}): an upload or a download that has not finished?")
     kept = {}
     for f in files:
         k = known.get(f) or {}
