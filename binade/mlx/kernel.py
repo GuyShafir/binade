@@ -455,7 +455,7 @@ def source_r4(tm: int, shuffle: bool = False) -> str:
     return "\n".join("    " + l for l in lines)
 
 
-def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: bool = False, split: bool = False) -> str:
+def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: bool = False, split: bool = False, bias: bool = False) -> str:
     """tm = 1 R4 matvec that loads tile t + dist's codes, raw bytes and flag while working
     on tile t (every address but the escape's is known in advance).
 
@@ -464,7 +464,11 @@ def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: b
     gather: G matvecs in one launch, one per grid row g: output row r of pair g uses
     storage row ei[g] * RS + R0 + r and input vector xi[g] (MLX's gemv_gather).
     acc2: even and odd tiles in two sums (TWO_ACCUMULATORS; not MLX's order).
-    split (gather only): rows below SPLIT go to y [G, SPLIT], the rest to y2 [G, N - SPLIT]."""
+    split (gather only): rows below SPLIT go to y [G, SPLIT], the rest to y2 [G, N - SPLIT].
+    bias (non-gather only): adds bias[row0] in BF16 after casting the float sum, matching
+    MLX's single-row addmm (gemv_axbpy, TransformAdd)."""
+    if bias and (gather or split):
+        raise ValueError("bias is supported for single-matrix matvec only")
     D = dist
 
     def raw_at(tt: str) -> str:
@@ -531,6 +535,8 @@ def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: b
             "if (lane == 0) { if (row0 < SPLIT) { y[size_t(g) * SPLIT + size_t(row0)] = static_cast<bfloat16_t>(result); } "
             "else { y2[size_t(g) * (N - SPLIT) + size_t(row0 - SPLIT)] = static_cast<bfloat16_t>(result); } }"
             if split
+            else "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result) + bias[row0]; }"
+            if bias
             else "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result); }"
         ),
     ]
@@ -540,16 +546,16 @@ def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: b
 _R4PF = {}
 
 
-def _kernel_r4_pf(dist: int, partial: bool = False, gather: bool = False, split: bool = False):
+def _kernel_r4_pf(dist: int, partial: bool = False, gather: bool = False, split: bool = False, bias: bool = False):
     acc2 = TWO_ACCUMULATORS
-    key = (dist, partial, gather, acc2, split)
+    key = (dist, partial, gather, acc2, split, bias)
     if key not in _R4PF:
-        inputs = ["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"] + (["xi", "ei"] if gather else [])
+        inputs = ["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"] + (["xi", "ei"] if gather else []) + (["bias"] if bias else [])
         _R4PF[key] = mx.fast.metal_kernel(
-            name=f"binade_gemv_r4_pf{dist}{'_p' if partial else ''}{'_g' if gather else ''}{'_acc2' if acc2 else ''}{'_s' if split else ''}",
+            name=f"binade_gemv_r4_pf{dist}{'_p' if partial else ''}{'_g' if gather else ''}{'_acc2' if acc2 else ''}{'_s' if split else ''}{'_b' if bias else ''}",
             input_names=inputs,
             output_names=["y", "y2"] if split else ["y"],
-            source=source_r4_pf(dist, partial, gather, acc2, split),
+            source=source_r4_pf(dist, partial, gather, acc2, split, bias),
         )
     return _R4PF[key]
 
@@ -692,7 +698,7 @@ GEMM_BK = 32  # K chunk staged per step, inside one 128-weight R4 tile
 _UNROLL = '_Pragma("clang loop unroll(full)") '
 
 
-def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False) -> str:
+def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False, bias: bool = False) -> str:
     """R4 GEMM over slots sorted by expert, bit-identical to MLX's GEMM (steel) and its sorted
     gather_mm (gather_mm_rhs). MLX accumulates each output element in float
     simdgroup_multiply_accumulate steps of 8 along K, in order, whatever its block sizes, when
@@ -711,7 +717,8 @@ def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False) -> st
     Slots are sorted by expert; each run of equal experts in the block redoes the K walk
     with that expert's rows, like MLX's gather_mm_rhs. Runtime p = [S, N, K, T, RS, R0];
     K % 8 == 0 (rows of K weights, MMA steps of 8). acc2: even and odd MMA steps in two
-    accumulator sets (TWO_ACCUMULATORS; not MLX's order)."""
+    accumulator sets (TWO_ACCUMULATORS; not MLX's order). bias: adds static_cast<float>(bias[n])
+    in float32 before rounding to BF16, matching MLX's steel_matmul_axpby."""
     U = _UNROLL
     bk = GEMM_BK
     nthr = wm * wn * 32
@@ -745,6 +752,8 @@ def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False) -> st
               uint s2 = simd_shuffle_up(s, 2); if ((lane & 3u) >= 2u) { s += s2; }
               q = epos + s - cnt;
               epos += simd_shuffle(s, lane | 3u);"""
+    store0 = "C[i][j].thread_elements()[0] + static_cast<float>(bias[n0])" if bias else "C[i][j].thread_elements()[0]"
+    store1 = "C[i][j].thread_elements()[1] + static_cast<float>(bias[n0 + 1])" if bias else "C[i][j].thread_elements()[1]"
     return f"""
     const int S = int(p[0]), N = int(p[1]), K = int(p[2]), T = int(p[3]);
     const size_t RS = size_t(p[4]), R0 = size_t(p[5]);
@@ -860,8 +869,8 @@ def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False) -> st
         if (orow >= seg && orow < end) {{
           {U}for (int j = 0; j < {tn}; j++) {{
             int n0 = cb + sn + j * 8 + fn;
-            if (n0 < N) {{ y[size_t(rb + orow) * N + n0] = static_cast<bfloat16_t>(C[i][j].thread_elements()[0]); }}
-            if (n0 + 1 < N) {{ y[size_t(rb + orow) * N + n0 + 1] = static_cast<bfloat16_t>(C[i][j].thread_elements()[1]); }}
+            if (n0 < N) {{ y[size_t(rb + orow) * N + n0] = static_cast<bfloat16_t>({store0}); }}
+            if (n0 + 1 < N) {{ y[size_t(rb + orow) * N + n0 + 1] = static_cast<bfloat16_t>({store1}); }}
           }}
         }}
       }}
@@ -873,20 +882,21 @@ def source_r4_gemm(bm: int, bn: int, wm: int, wn: int, acc2: bool = False) -> st
 _R4GEMM = {}
 
 
-def _kernel_r4_gemm(bm: int, bn: int, wm: int, wn: int):
+def _kernel_r4_gemm(bm: int, bn: int, wm: int, wn: int, bias: bool = False):
     acc2 = TWO_ACCUMULATORS
-    key = (bm, bn, wm, wn, acc2)
+    key = (bm, bn, wm, wn, acc2, bias)
     if key not in _R4GEMM:
+        inputs = ["x", "idx", "raw", "codes", "flags", "esc", "tbl", "row_esc", "p"] + (["bias"] if bias else [])
         _R4GEMM[key] = mx.fast.metal_kernel(
-            name=f"binade_r4_gemm_{bm}x{bn}_{wm}x{wn}{'_acc2' if acc2 else ''}",
-            input_names=["x", "idx", "raw", "codes", "flags", "esc", "tbl", "row_esc", "p"],
+            name=f"binade_r4_gemm_{bm}x{bn}_{wm}x{wn}{'_acc2' if acc2 else ''}{'_b' if bias else ''}",
+            input_names=inputs,
             output_names=["y"],
-            source=source_r4_gemm(bm, bn, wm, wn, acc2),
+            source=source_r4_gemm(bm, bn, wm, wn, acc2, bias),
         )
     return _R4GEMM[key]
 
 
-def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1) -> str:
+def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1, bias: bool = False) -> str:
     """R4 for 2 to 5 input rows at once, mirroring MLX 0.32's `gemv_wide` (gemv.h, GemvWide
     with k_lanes = 32: one pass, every row of x against one weight stream). Lane ownership
     is the gemv layout (lane i: weights 4i..4i+3 of each 128-weight tile), but the sum is
@@ -900,7 +910,9 @@ def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1) -> str
     per weight row that traffic held the kernel at BF16's pace. With tm > 1 a simdgroup
     carries tm consecutive weight rows and reads each x value once for all of them, which
     divides that traffic by tm (each row's sum is unchanged: separate accumulators, same
-    order). Rows past N compute on a clamped row and skip the store."""
+    order). Rows past N compute on a clamped row and skip the store. With bias, adds
+    static_cast<float>(bias[row]) in float32 before rounding to BF16, matching MLX's
+    gemv_wide addmm."""
     D = dist
 
     def raw_at(i: int, tt: str) -> str:
@@ -961,7 +973,11 @@ def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1) -> str
         "  }",
         "}",
         f"for (int i = 0; i < {tm}; i++) {{ for (int v = 0; v < {M}; v++) {{ for (ushort sn = 16; sn >= 1; sn >>= 1) {{ result[i][v] += simd_shuffle_down(result[i][v], sn); }} }} }}",
-        f"if (lane == 0) {{ for (int i = 0; i < {tm}; i++) {{ if (row0 + i < N) {{ for (int v = 0; v < {M}; v++) {{ y[size_t(v) * N + size_t(row0 + i)] = static_cast<bfloat16_t>(result[i][v]); }} }} }} }}",
+        (
+            f"if (lane == 0) {{ for (int i = 0; i < {tm}; i++) {{ if (row0 + i < N) {{ float bv = static_cast<float>(bias[row0 + i]); for (int v = 0; v < {M}; v++) {{ y[size_t(v) * N + size_t(row0 + i)] = static_cast<bfloat16_t>(result[i][v] + bv); }} }} }} }}"
+            if bias
+            else f"if (lane == 0) {{ for (int i = 0; i < {tm}; i++) {{ if (row0 + i < N) {{ for (int v = 0; v < {M}; v++) {{ y[size_t(v) * N + size_t(row0 + i)] = static_cast<bfloat16_t>(result[i][v]); }} }} }} }}"
+        ),
     ]
     return "\n".join("    " + l for l in lines)
 
@@ -969,13 +985,14 @@ def source_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1) -> str
 _R4WIDE = {}
 
 
-def _kernel_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1):
-    key = (dist, M, partial, tm)
+def _kernel_r4_wide(dist: int, M: int, partial: bool = False, tm: int = 1, bias: bool = False):
+    key = (dist, M, partial, tm, bias)
     if key not in _R4WIDE:
+        inputs = ["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"] + (["bias"] if bias else [])
         _R4WIDE[key] = mx.fast.metal_kernel(
-            name=f"binade_gemv_r4_wide{dist}_m{M}{'_p' if partial else ''}_tm{tm}",
-            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc"],
+            name=f"binade_gemv_r4_wide{dist}_m{M}{'_p' if partial else ''}_tm{tm}{'_b' if bias else ''}",
+            input_names=inputs,
             output_names=["y"],
-            source=source_r4_wide(dist, M, partial, tm),
+            source=source_r4_wide(dist, M, partial, tm, bias),
         )
     return _R4WIDE[key]
