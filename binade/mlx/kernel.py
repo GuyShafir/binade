@@ -52,6 +52,10 @@ from ..format import ESCAPE, TILE, unpack_codes
 # MLX's, so outputs are no longer bit-identical. scripts/exactness_scale.py --reordered
 # measures what exactness protects against. Read when a kernel is first built.
 TWO_ACCUMULATORS = False
+# MLX's one-row addmm in BF16 (gemv_axbpy) on Metal: up to 0.32 the sum is rounded to BF16 and the
+# bias added to that in BF16; from 0.33 the bias is added in float32 and the result rounded once,
+# as the products of several rows always did (scripts/addmm_rounding.py)
+BIAS_BEFORE_ROUNDING = tuple(int(v) for v in mx.__version__.split(".")[:2]) >= (0, 33)
 
 DEFAULT = {"tm": 4, "prologue": False, "fast3": False, "regtab": False, "tgmeta": False, "unroll": 1, "xf32": False, "swar": False, "specesc": False, "ebase": False, "tgesc": False, "batch": 1, "ablate": ""}
 WIN = 512  # escape bytes staged per SIMD group by tgesc
@@ -465,8 +469,9 @@ def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: b
     storage row ei[g] * RS + R0 + r and input vector xi[g] (MLX's gemv_gather).
     acc2: even and odd tiles in two sums (TWO_ACCUMULATORS; not MLX's order).
     split (gather only): rows below SPLIT go to y [G, SPLIT], the rest to y2 [G, N - SPLIT].
-    bias (non-gather only): adds bias[row0] in BF16 after casting the float sum, matching
-    MLX's single-row addmm (gemv_axbpy, TransformAdd)."""
+    bias (non-gather only): adds bias[row0] as MLX's single-row addmm does (gemv_axbpy): in BF16
+    after casting the float sum up to MLX 0.32, in float32 before the cast from 0.33
+    (BIAS_BEFORE_ROUNDING)."""
     if bias and (gather or split):
         raise ValueError("bias is supported for single-matrix matvec only")
     D = dist
@@ -535,7 +540,11 @@ def source_r4_pf(dist: int, partial: bool = False, gather: bool = False, acc2: b
             "if (lane == 0) { if (row0 < SPLIT) { y[size_t(g) * SPLIT + size_t(row0)] = static_cast<bfloat16_t>(result); } "
             "else { y2[size_t(g) * (N - SPLIT) + size_t(row0 - SPLIT)] = static_cast<bfloat16_t>(result); } }"
             if split
-            else "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result) + bias[row0]; }"
+            else (
+                "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result + static_cast<float>(bias[row0])); }"
+                if BIAS_BEFORE_ROUNDING
+                else "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result) + bias[row0]; }"
+            )
             if bias
             else "if (lane == 0) { y[yo] = static_cast<bfloat16_t>(result); }"
         ),

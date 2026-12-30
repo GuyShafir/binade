@@ -1,0 +1,74 @@
+{
+ "source": {
+  "path": "~/models/Llama-3.1-8B-Instruct"
+ },
+ "packed": "Binade/Llama-3.1-8B-Instruct",
+ "git": {
+  "commit": "199817fae2814f6a8d2e3844cb649ee89259ff4e",
+  "dirty": false
+ },
+ "mlx": "0.33.0",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "dataset": {
+  "repo": "Salesforce/wikitext",
+  "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet"
+ },
+ "args": {
+  "original": "~/models/Llama-3.1-8B-Instruct",
+  "packed": "Binade/Llama-3.1-8B-Instruct",
+  "q8": "False",
+  "fused": "True",
+  "reordered": "False",
+  "reference": "resident",
+  "windows": "32",
+  "window_tokens": "512",
+  "prompts": "32",
+  "prompt_tokens": "48",
+  "gen_tokens": "128",
+  "out": "results/cuda/mlx-0.33.0/Llama-3.1-8B-Instruct"
+ },
+ "variants": {
+  "bf16": {
+   "positions": 16352,
+   "positions_bit_identical": 16352,
+   "argmax_agreement": 1.0,
+   "perplexity": 8.888818466297572,
+   "max_abs_target_logprob_diff": 0.0,
+   "generations": 32,
+   "generations_identical": 32,
+   "tokens_identical": 1.0,
+   "mean_first_divergence": null,
+   "windows_s": 29.32489372100099,
+   "gen_s": 46.33375787099794,
+   "peak_gb": 18.24585572
+  },
+  "binade": {
+   "positions": 16352,
+   "positions_bit_identical": 16352,
+   "argmax_agreement": 1.0,
+   "perplexity": 8.888818466297572,
+   "max_abs_target_logprob_diff": 0.0,
+   "generations": 32,
+   "generations_identical": 32,
+   "tokens_identical": 1.0,
+   "mean_first_divergence": null,
+   "windows_s": 10.53648169400185,
+   "gen_s": 49.71643245899759,
+   "peak_gb": 23.926239064
+  },
+  "binade_fused": {
+   "positions": 16352,
+   "positions_bit_identical": 16352,
+   "argmax_agreement": 1.0,
+   "perplexity": 8.888818466297572,
+   "max_abs_target_logprob_diff": 0.0,
+   "generations": 32,
+   "generations_identical": 32,
+   "tokens_identical": 1.0,
+   "mean_first_divergence": null,
+   "windows_s": 12.449703742997372,
+   "gen_s": 48.09662513200237,
+   "peak_gb": 15.671056968
+  }
+ }
+}

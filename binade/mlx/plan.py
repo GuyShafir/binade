@@ -13,7 +13,9 @@ megabytes. The model is built as the loader builds it, with placeholders for its
   mantissas, 64 bytes of 4-bit codes and one flag for every 128 weights, and a 4-byte offset.
   Its escapes (a byte for each weight whose exponent is not among the tensor's 15 most
   frequent) are known only once the tensor is decoded and are not counted: a loaded stage of
-  Llama 3.2 3B or Gemma 4 26B-A4B holds within 0.05% of what is planned for it;
+  Llama 3.2 3B or Gemma 4 26B-A4B holds within 0.05% of what is planned for it, and a stage
+  of Amazon Ergo up to 2.6 GiB more (76.3 GiB for layers 59 to 61, planned at 73.7:
+  results/cuda/Ergo-bf16/whole_check.md). --reserve-gib has to cover them;
 - a table that only feeds lookups, its file coding; a packed weight that its module decodes
   once and keeps whole (Amazon Ergo's head, in float32), that array;
 - anything else, its bytes in the dtype the model keeps it in.
@@ -153,7 +155,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="binade plan", description="The stages a model needs: how many GPUs of a size, and which layers on each. Reads file headers only.")
     ap.add_argument("model", help="a Binade model (directory or Hub repo id), or a BF16 checkpoint directory")
     ap.add_argument("--gpu-gib", type=float, help="memory of one GPU in GiB (nvidia-smi's MiB / 1024): the fewest stages that fit are planned")
-    ap.add_argument("--reserve-gib", type=float, default=4.0, help="GiB of each GPU kept free of weights, for keys and values, activations and buffers (default 4)")
+    ap.add_argument("--reserve-gib", type=float, default=4.0, help="GiB of each GPU kept free of the weights the plan counts, for keys and values, activations, buffers and the packed matrices' escapes, which the plan cannot count (default 4)")
     ap.add_argument("--stages", type=int, help="plan this many stages instead, cut as evenly as the layers allow")
     ap.add_argument("--revision")
     args = ap.parse_args()
@@ -195,6 +197,8 @@ def main() -> None:
         for k, ((a, b), size) in enumerate(zip(bounds, sizes(bounds, per, before, after))):
             print(f"{k:5d}  {f'{a}-{b - 1}':10s}  {g(size)}")
         print("--stage-bounds " + ",".join(f"{a}-{b}" for a, b in bounds))
+    if packed:
+        print("\nBinade's sizes leave out each packed matrix's escapes, which are known only once it is decoded: loaded, a stage has held up to 2.6 GiB more (Amazon Ergo, layers 59 to 61).")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,408 @@
+{
+ "device": "Apple M4 Max",
+ "mlx": "0.32.2",
+ "git": {
+  "commit": "fd9cf6f3a6cc9976519a29174e600e5b547ad759",
+  "dirty": false
+ },
+ "bias_before_rounding": false,
+ "cases": [
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 1,
+   "outputs": 37,
+   "product_then_add": 37,
+   "r4": 37,
+   "r4_other_rule": 33
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 2,
+   "outputs": 74,
+   "product_then_add": 66,
+   "r4": 74
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 3,
+   "outputs": 111,
+   "product_then_add": 99,
+   "r4": 111
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 5,
+   "outputs": 185,
+   "product_then_add": 165,
+   "r4": 185
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 8,
+   "outputs": 296,
+   "product_then_add": 264,
+   "r4": 296
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 16,
+   "outputs": 592,
+   "product_then_add": 528,
+   "r4": 592
+  },
+  {
+   "N": 37,
+   "K": 132,
+   "rows": 40,
+   "outputs": 1480,
+   "product_then_add": 1320,
+   "r4": 1480
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 1,
+   "outputs": 96,
+   "product_then_add": 96,
+   "r4": 96,
+   "r4_other_rule": 87
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 2,
+   "outputs": 192,
+   "product_then_add": 174,
+   "r4": 192
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 3,
+   "outputs": 288,
+   "product_then_add": 261,
+   "r4": 288
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 5,
+   "outputs": 480,
+   "product_then_add": 435,
+   "r4": 480
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 8,
+   "outputs": 768,
+   "product_then_add": 696,
+   "r4": 768
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 16,
+   "outputs": 1536,
+   "product_then_add": 1392,
+   "r4": 1536
+  },
+  {
+   "N": 96,
+   "K": 704,
+   "rows": 40,
+   "outputs": 3840,
+   "product_then_add": 3480,
+   "r4": 3840
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 1,
+   "outputs": 512,
+   "product_then_add": 512,
+   "r4": 512,
+   "r4_other_rule": 462
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 2,
+   "outputs": 1024,
+   "product_then_add": 924,
+   "r4": 1024
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 3,
+   "outputs": 1536,
+   "product_then_add": 1386,
+   "r4": 1536
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 5,
+   "outputs": 2560,
+   "product_then_add": 2310,
+   "r4": 2560
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 8,
+   "outputs": 4096,
+   "product_then_add": 3696,
+   "r4": 4096
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 16,
+   "outputs": 8192,
+   "product_then_add": 7392,
+   "r4": 8192
+  },
+  {
+   "N": 512,
+   "K": 2048,
+   "rows": 40,
+   "outputs": 20480,
+   "product_then_add": 18480,
+   "r4": 20480
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 1,
+   "outputs": 4096,
+   "product_then_add": 4096,
+   "r4": 4096,
+   "r4_other_rule": 3719
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 2,
+   "outputs": 8192,
+   "product_then_add": 7438,
+   "r4": 8192
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 3,
+   "outputs": 12288,
+   "product_then_add": 11157,
+   "r4": 12288
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 5,
+   "outputs": 20480,
+   "product_then_add": 18595,
+   "r4": 20480
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 8,
+   "outputs": 32768,
+   "product_then_add": 29752,
+   "r4": 32768
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 16,
+   "outputs": 65536,
+   "product_then_add": 59504,
+   "r4": 65536
+  },
+  {
+   "N": 4096,
+   "K": 512,
+   "rows": 40,
+   "outputs": 163840,
+   "product_then_add": 148760,
+   "r4": 163840
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 1,
+   "outputs": 4099,
+   "product_then_add": 4099,
+   "r4": 4099,
+   "r4_other_rule": 3645
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 2,
+   "outputs": 8198,
+   "product_then_add": 7290,
+   "r4": 8198
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 3,
+   "outputs": 12297,
+   "product_then_add": 10935,
+   "r4": 12297
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 5,
+   "outputs": 20495,
+   "product_then_add": 18225,
+   "r4": 20495
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 8,
+   "outputs": 32792,
+   "product_then_add": 29160,
+   "r4": 32792
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 16,
+   "outputs": 65584,
+   "product_then_add": 58320,
+   "r4": 65584
+  },
+  {
+   "N": 4099,
+   "K": 1536,
+   "rows": 40,
+   "outputs": 163960,
+   "product_then_add": 145800,
+   "r4": 163960
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 1,
+   "outputs": 48,
+   "product_then_add": 48,
+   "r4": 48
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 2,
+   "outputs": 96,
+   "product_then_add": 88,
+   "r4": 96
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 3,
+   "outputs": 144,
+   "product_then_add": 132,
+   "r4": 144
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 5,
+   "outputs": 240,
+   "product_then_add": 220,
+   "r4": 240
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 8,
+   "outputs": 384,
+   "product_then_add": 352,
+   "r4": 384
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 16,
+   "outputs": 768,
+   "product_then_add": 704,
+   "r4": 768
+  },
+  {
+   "N": 48,
+   "K": 2816,
+   "rows": 40,
+   "outputs": 1920,
+   "product_then_add": 1760,
+   "r4": 1920
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 1,
+   "outputs": 40,
+   "product_then_add": 40,
+   "r4": 40
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 2,
+   "outputs": 80,
+   "product_then_add": 76,
+   "r4": 80
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 3,
+   "outputs": 120,
+   "product_then_add": 114,
+   "r4": 120
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 5,
+   "outputs": 200,
+   "product_then_add": 190,
+   "r4": 200
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 8,
+   "outputs": 320,
+   "product_then_add": 304,
+   "r4": 320
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 16,
+   "outputs": 640,
+   "product_then_add": 608,
+   "r4": 640
+  },
+  {
+   "N": 40,
+   "K": 64,
+   "rows": 40,
+   "outputs": 1600,
+   "product_then_add": 1520,
+   "r4": 1600
+  }
+ ]
+}
