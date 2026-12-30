@@ -202,17 +202,20 @@ class _R4:
         self.N, self.K = a["raw"].shape
         self.T = -(-self.K // TILE)
 
-    def _matvec(self, x: mx.array) -> mx.array:
+    def _matvec(self, x: mx.array, bias: mx.array | None = None) -> mx.array:
         """x [..., K] holding one row -> [..., N]. Inputs and output keep the caller's shapes,
         so a call adds no reshape to the graph: decoding a MoE model on a fast GPU can be
         bound by the CPU's graph building, not the GPU."""
         a = self._a
         if CUDA:
+            if bias is not None:
+                return mx.addmm(bias, x, self.dense().T)
             return ck.r4_matvec(a, x, self.N, self.K)
         bm = 8 if self.N >= 4096 else 4
         groups = -(-self.N // bm)
-        (y,) = _kernel_r4_pf(PREFETCH, self.K % TILE != 0)(
-            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]],
+        has_bias = bias is not None
+        (y,) = _kernel_r4_pf(PREFETCH, self.K % TILE != 0, bias=has_bias)(
+            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]] + ([bias] if has_bias else []),
             template=[("N", self.N), ("K", self.K), ("T", self.T), ("BM", bm)],
             grid=(groups * bm * 32, 1, 1),
             threadgroup=(bm * 32, 1, 1),
@@ -221,15 +224,16 @@ class _R4:
         )
         return y
 
-    def _wide(self, x: mx.array, M: int) -> mx.array:
+    def _wide(self, x: mx.array, M: int, bias: mx.array | None = None) -> mx.array:
         """x holding M (2 to 5) rows -> [..., M, N], bit-identical to MLX's gemv_wide. The weight
         streams once for all M rows, so a step costs about what one row does: speculative
         decoding's verify pass and small batches decode without rebuilding BF16."""
         a = self._a
         bm = 8 if self.N >= 4096 else 4
         groups = -(-self.N // bm)
-        (y,) = _kernel_r4_wide(PREFETCH, M, self.K % TILE != 0)(
-            inputs=[x.reshape(M, self.K), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]],
+        has_bias = bias is not None
+        (y,) = _kernel_r4_wide(PREFETCH, M, self.K % TILE != 0, bias=has_bias)(
+            inputs=[x.reshape(M, self.K), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"]] + ([bias] if has_bias else []),
             template=[("N", self.N), ("K", self.K), ("T", self.T), ("BM", bm)],
             grid=(groups * bm * 32, 1, 1),
             threadgroup=(bm * 32, 1, 1),
@@ -258,19 +262,20 @@ class _R4:
         )
         return (out[0], out[1]) if split else out[0]
 
-    def _gather_mm(self, x: mx.array, idx: mx.array, n: int, rs: int, r0: int = 0, *, tile: tuple | None = None) -> mx.array:
+    def _gather_mm(self, x: mx.array, idx: mx.array, n: int, rs: int, r0: int = 0, *, tile: tuple | None = None, bias: mx.array | None = None) -> mx.array:
         """[S, n] = rows of x [S, K] times storage rows idx[s] * rs + r0 .. + n, for slots sorted
         by expert. Bit-identical to MLX's gather_mm(x, W.swapaxes(-1, -2), idx, sorted_indices=True),
-        and with all idx 0 to MLX's x @ W.T wherever use_mma holds. tile = (bm, bn, wm, wn),
-        by default gemm_tile for the average slots per expert."""
+        and with all idx 0 to MLX's x @ W.T (or addmm with bias) wherever use_mma holds.
+        tile = (bm, bn, wm, wn), by default gemm_tile for the average slots per expert."""
         a = self._a
         S = int(idx.size)
         if self.K % 8:
             raise ValueError(f"the R4 GEMM needs K % 8 == 0, got {self.K}")
         bm, bn, wm, wn = tile or gemm_tile(-(-S // max(1, self.N // rs)))
         p = mx.array([S, n, self.K, self.T, rs, r0], dtype=mx.uint32)
-        (y,) = _kernel_r4_gemm(bm, bn, wm, wn)(
-            inputs=[x.reshape(S, self.K), idx.astype(mx.uint32), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], p],
+        has_bias = bias is not None
+        (y,) = _kernel_r4_gemm(bm, bn, wm, wn, bias=has_bias)(
+            inputs=[x.reshape(S, self.K), idx.astype(mx.uint32), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], p] + ([bias] if has_bias else []),
             grid=(-(-n // bn) * wm * wn * 32, -(-S // bm), 1),
             threadgroup=(wm * wn * 32, 1, 1),
             output_shapes=[(S, n)],
@@ -303,40 +308,44 @@ class _R4:
         bounds = cublas_plan.partitions(self.K, p[0])
         return ck.r4_gemm(self._a, x.reshape(M, self.K), self.N, self.K, bounds, split, slices=sl)
 
-    def _rows(self, x: mx.array) -> mx.array:
-        """x [..., K] @ W.T for any number of rows, bit-identical to MLX on the BF16 weight.
-        One row: the matvec kernel. Two to five rows: the wide kernel (use_wide). Where MLX
-        runs its plain GEMM (use_mma), the R4 GEMM for
+    def _rows(self, x: mx.array, bias: mx.array | None = None) -> mx.array:
+        """x [..., K] @ W.T (+ bias) for any number of rows, bit-identical to MLX on the BF16
+        weight (mx.addmm when bias is present). One row: the matvec kernel. Two to five rows:
+        the wide kernel (use_wide). Where MLX runs its plain GEMM (use_mma), the R4 GEMM for
         short inputs (up to FUSED_MAX_ROWS) or when a BF16 rebuild would crowd GPU memory.
-        Otherwise the BF16 weight is rebuilt and MLX's own matmul runs (evaluated here unless
-        defer_rebuilds, so rebuilt weights do not pile up in a lazy graph); its fixed decode
-        cost pays off on long prompts."""
+        Otherwise the BF16 weight is rebuilt and MLX's own matmul/addmm runs (evaluated here
+        unless defer_rebuilds, so rebuilt weights do not pile up in a lazy graph); its fixed
+        decode cost pays off on long prompts."""
         lead = x.shape[:-1]
         M = x.size // self.K
-        if M == 1 and (CUDA or use_matvec(self.N, self.K)):  # MLX's CUDA backend runs gemv for any K
-            return self._matvec(x)
-        if not CUDA and use_wide(x.shape, self.N, self.K):
-            return self._wide(x, M)
-        if CUDA and M > 1:
+        fused_bias = bias is None or (x.dtype == mx.bfloat16 and bias.dtype == mx.bfloat16 and bias.shape == (self.N,))
+        if M == 1 and ((CUDA and bias is None) or (not CUDA and fused_bias and use_matvec(self.N, self.K))):  # MLX's CUDA backend runs gemv for any K
+            return self._matvec(x, bias=bias)
+        if not CUDA and fused_bias and use_wide(x.shape, self.N, self.K):
+            return self._wide(x, M, bias=bias)
+        if CUDA and bias is None and M > 1:
             y = self._cuda_fused(x, M)
             if y is not None:
                 return y.reshape(*lead, self.N)
-        if not CUDA and use_mma(M, self.N, self.K) and (M <= FUSED_MAX_ROWS or not rebuild_fits(2 * self.N * self.K)):
-            y = self._gather_mm(x.reshape(M, self.K), mx.zeros((M,), dtype=mx.uint32), self.N, self.N)
+        if not CUDA and fused_bias and use_mma(M, self.N, self.K) and (M <= FUSED_MAX_ROWS or not rebuild_fits(2 * self.N * self.K)):
+            y = self._gather_mm(x.reshape(M, self.K), mx.zeros((M,), dtype=mx.uint32), self.N, self.N, bias=bias)
             return y.reshape(*lead, self.N)
-        y = x @ self.dense().T
+        w = self.dense().T
+        y = mx.addmm(bias, x, w) if bias is not None else x @ w
         if not defer_rebuilds():
             mx.eval(y)
         return y
 
 
 class R4Linear(nn.Module, _R4):
-    def __init__(self, a: dict):
+    def __init__(self, a: dict, bias: mx.array | None = None):
         nn.Module.__init__(self)
         self._init_r4(a)
+        if bias is not None:
+            self.bias = bias
 
     def __call__(self, x: mx.array) -> mx.array:
-        return self._rows(x)
+        return self._rows(x, self["bias"] if "bias" in self else None)
 
 
 class R4Embedding(nn.Module, _R4):
@@ -436,7 +445,13 @@ def convert(model: nn.Module, log=None) -> int:
             mx.eval(*new._a.values())
         else:
             a = _evaluated(transcode(m))
-            new = R4Embedding(a) if isinstance(m, BinadeEmbedding) else R4Linear(a)
+            if isinstance(m, BinadeEmbedding):
+                new = R4Embedding(a)
+            else:
+                bias = m["bias"] if "bias" in m else None
+                if bias is not None:
+                    mx.eval(bias)
+                new = R4Linear(a, bias=bias)
             del a
         if isinstance(parent, list):
             parent[int(leaf)] = new

@@ -430,3 +430,135 @@ def test_wide_rows_per_lane_variants(N, K, tm):
         ref = x @ W.T
         mx.eval(ref, got)
         assert np.array_equal(_bits(got), _bits(ref)), (M, tm)
+
+
+def _bias_stress(N: int, K: int, seed: int = 0) -> tuple[np.ndarray, mx.array]:
+    """Order- and rounding-sensitive weights [N, K] and BF16 bias [N] exposing both summation
+    order and MLX addmm's epilogue rounding: M == 1 rounds acc to BF16 before adding bias
+    (gemv_axbpy), while M >= 2 adds bias in float32 before rounding (gemv_wide, steel_matmul)."""
+    rng = np.random.default_rng(seed)
+    w = _adversarial(N, K, seed=seed)
+    w_f = np.array(mx.array(w).view(mx.bfloat16).astype(mx.float32))
+    b_f = (rng.standard_normal(N) * 0.5).astype(np.float32)
+    # Row 2: cancellation (0.5 + 2^-10) + (-0.5) -> 0.0 at M=1 vs 2^-10 at M>=2
+    w_f[2, :] = 0.0
+    w_f[2, 0], w_f[2, 1] = 0.5, 2.0**-10
+    b_f[2] = -0.5
+    # Row 5: tie-to-even (1.0 + 2^-9) + 2^-8 -> 1.0 at M=1 vs 1.0078125 at M>=2
+    w_f[5, :] = 0.0
+    w_f[5, 0], w_f[5, 1] = 1.0, 2.0**-9
+    b_f[5] = 2.0**-8
+    w_u16 = np.array(mx.array(w_f).astype(mx.bfloat16).view(mx.uint16))
+    b_u16 = np.array(mx.array(b_f).astype(mx.bfloat16).view(mx.uint16))
+    # Special BF16 bias values: +0, -0, subnormals, max finite, +/-inf, NaN payloads
+    special = np.array([0x0000, 0x8000, 0x0001, 0x8001, 0x7F7F, 0xFF7F, 0x7F80, 0xFF80, 0x7FC0, 0x7FFF], dtype=np.uint16)
+    b_u16[8 : 8 + special.size] = special
+    return w_u16, mx.array(b_u16).view(mx.bfloat16)
+
+
+@pytest.mark.parametrize("N,K", [(37, 132), (96, 704), (512, 2048), (4096, 512), (4099, 1536), (48, 2816), (40, 64)])
+def test_r4_linear_bias_matches_addmm(N, K, monkeypatch):
+    """R4Linear with bias matches mx.addmm(bias, x, W.T) bit for bit across matvec (1 row),
+    wide (2..5 rows), rebuild (6..15 rows and split-K) and fused GEMM (use_mma), without
+    rebuilding BF16 on any fused Metal path."""
+    from binade.mlx import r4
+    from binade.mlx.r4 import use_matvec, use_mma, use_wide
+
+    w, bias = _bias_stress(N, K, seed=N + K)
+    m = R4Linear(_r4(w)._a, bias=bias)
+    W = mx.array(w).view(mx.bfloat16)
+    orig_dense = r4._R4.dense
+
+    for M in (1, 2, 3, 5, 8, 16, 40):
+        shapes = ((K,), (1, K), (1, 1, K)) if M == 1 else ((M, K), (1, M, K))
+        for shape in shapes:
+            fused = not r4.CUDA and (
+                (M == 1 and use_matvec(N, K))
+                or use_wide(shape, N, K)
+                or (use_mma(M, N, K) and M <= r4.FUSED_MAX_ROWS)
+            )
+            if fused:
+                monkeypatch.setattr(r4._R4, "dense", lambda *a, **k: pytest.fail(f"fused bias path rebuilt BF16 for {(N, K, shape)}"))
+            else:
+                monkeypatch.setattr(r4._R4, "dense", orig_dense)
+            x = mx.ones(shape, dtype=mx.bfloat16)
+            ref, got = mx.addmm(bias, x, W.T), m(x)
+            mx.eval(ref, got)
+            assert got.shape == ref.shape and got.dtype == ref.dtype
+            assert np.array_equal(_bits(got), _bits(ref)), (N, K, shape)
+            if M >= 2:
+                # Confirm the stress rows actually catch naive (x @ W.T) + bias rounding
+                naive = (x @ W.T) + bias
+                mx.eval(naive)
+                assert not np.array_equal(_bits(naive), _bits(ref)), (N, K, shape)
+
+    # Non-BF16 bias falls back cleanly to mx.addmm on rebuilt weights
+    monkeypatch.setattr(r4._R4, "dense", orig_dense)
+    bias_f32 = bias.astype(mx.float32)
+    m_f32 = R4Linear(m._a, bias=bias_f32)
+    for M in (1, 3, 16):
+        x = mx.ones((1, M, K), dtype=mx.bfloat16)
+        ref, got = mx.addmm(bias_f32, x, W.T), m_f32(x)
+        mx.eval(ref, got)
+        assert got.dtype == ref.dtype and np.array_equal(np.array(got), np.array(ref), equal_nan=True)
+
+
+@metal_only
+@pytest.mark.parametrize("tile", [(16, 32, 1, 2), (32, 64, 2, 2), (64, 64, 2, 2), (64, 128, 2, 4)])
+def test_bias_gemm_tiles_match_addmm(tile):
+    """R4 GEMM tiles with fused bias match mx.addmm bit for bit."""
+    from binade.mlx.r4 import use_mma
+
+    N, K, M = 4096, 512, 40
+    assert use_mma(M, N, K)
+    w, bias = _bias_stress(N, K, seed=sum(tile))
+    m, W = _r4(w), mx.array(w).view(mx.bfloat16)
+    x = mx.ones((M, K), dtype=mx.bfloat16)
+    ref = mx.addmm(bias, x, W.T)
+    got = m._gather_mm(x, mx.zeros((M,), dtype=mx.uint32), N, N, tile=tile, bias=bias)
+    mx.eval(ref, got)
+    assert np.array_equal(_bits(got), _bits(ref))
+
+
+@metal_only
+@pytest.mark.parametrize("tm", [2, 4])
+def test_bias_wide_rows_per_lane_match_addmm(tm):
+    """Wide kernel rows-per-lane variants with fused bias match mx.addmm, clamped rows included."""
+    from binade.mlx.kernel import _kernel_r4_wide
+    from binade.mlx.r4 import PREFETCH
+
+    N, K = 37, 1032
+    w, bias = _bias_stress(N, K, seed=N + tm)
+    m, W = _r4(w), mx.array(w).view(mx.bfloat16)
+    a, bm = m._a, 4
+    for M in (2, 5):
+        x = mx.ones((M, K), dtype=mx.bfloat16)
+        (got,) = _kernel_r4_wide(PREFETCH, M, True, tm, bias=True)(
+            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], bias],
+            template=[("N", N), ("K", K), ("T", m.T), ("BM", bm)],
+            grid=(-(-N // (bm * tm)) * bm * 32, 1, 1),
+            threadgroup=(bm * 32, 1, 1),
+            output_shapes=[(M, N)],
+            output_dtypes=[mx.bfloat16],
+        )
+        ref = mx.addmm(bias, x, W.T)
+        mx.eval(ref, got)
+        assert np.array_equal(_bits(got), _bits(ref)), (M, tm)
+
+
+def test_bias_cuda_path_falls_back_to_addmm(monkeypatch):
+    """On CUDA, biased R4Linear falls back to mx.addmm on rebuilt weights."""
+    from binade.mlx import r4
+
+    N, K = 64, 256
+    w, bias = _bias_stress(N, K, seed=11)
+    m, W = R4Linear(_r4(w)._a, bias=bias), mx.array(w).view(mx.bfloat16)
+    monkeypatch.setattr(r4, "CUDA", True)
+    monkeypatch.setattr(r4, "r4_decode", r4.r4_decode_metal if not r4.ck.available() else r4.ck.r4_decode)
+    monkeypatch.setattr(r4.ck, "r4_matvec", lambda *a, **k: pytest.fail("bias-free CUDA matvec must not run"))
+    monkeypatch.setattr(r4._R4, "_cuda_fused", lambda *a, **k: pytest.fail("bias-free CUDA GEMM must not run"))
+    for M in (1, 3, 16):
+        x = mx.ones((1, M, K), dtype=mx.bfloat16)
+        ref, got = mx.addmm(bias, x, W.T), m(x)
+        mx.eval(ref, got)
+        assert np.array_equal(_bits(got), _bits(ref)), M

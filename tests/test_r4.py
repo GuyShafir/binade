@@ -81,3 +81,80 @@ def test_slow_runtime_refuses_rice(tmp_path):
     model, _ = load_packed_model(out)
     with pytest.raises(RuntimeError, match="R4 runtime"):
         model(mx.array([[1, 2, 3]]))
+
+
+def _tiny_qwen2(tmp_path):
+    """A 2-layer Qwen2 model whose packed q/k/v projections carry non-zero BF16 biases."""
+    import json
+
+    from mlx.utils import tree_flatten
+    from mlx_lm.models import qwen2
+
+    config = {
+        "model_type": "qwen2",
+        "hidden_size": 256,
+        "num_hidden_layers": 2,
+        "intermediate_size": 640,
+        "num_attention_heads": 4,
+        "num_key_value_heads": 4,  # 256 >= MIN_DIM so q_proj, k_proj and v_proj are all packed
+        "rms_norm_eps": 1e-6,
+        "vocab_size": 512,
+        "rope_theta": 1000000.0,
+        "tie_word_embeddings": True,
+    }
+    mx.random.seed(0)
+    model = qwen2.Model(qwen2.ModelArgs.from_dict(config))
+    weights = {
+        k: (v * 40 if v.ndim >= 2 else mx.random.normal(v.shape) * 0.5).astype(mx.bfloat16)
+        for k, v in tree_flatten(model.parameters())
+    }
+    src = tmp_path / "src_qwen2"
+    src.mkdir()
+    mx.save_safetensors(str(src / "model.safetensors"), weights)
+    (src / "config.json").write_text(json.dumps(config))
+    return src
+
+
+@pytest.mark.parametrize("version", ["1", "2"])
+def test_r4_runtime_preserves_linear_bias(tmp_path, version):
+    """Linear biases survive convert() and stay bit-identical to BF16 across prompts, cached
+    decode steps, greedy generation and (format 2) self-draft speculative decoding."""
+    from mlx.utils import tree_flatten
+    from mlx_lm.generate import speculative_generate_step
+    from mlx_lm.models.cache import make_prompt_cache
+
+    from binade.mlx.draft import build_draft
+
+    src = _tiny_qwen2(tmp_path)
+    out = tmp_path / f"packed_v{version}"
+    pack_model(src, out, log=lambda *_: None, version=version)
+    ref, _ = load_model(src)
+    model, _ = load_packed_model(out)
+    convert(model)
+
+    for layer in model.model.layers:
+        for proj in ("q_proj", "k_proj", "v_proj"):
+            mod = getattr(layer.self_attn, proj)
+            assert isinstance(mod, R4Linear) and "bias" in mod
+
+    for length in (1, 3, 5, 8, 20):
+        prompt = mx.array([list(range(1, length + 1))])
+        ca, cb = make_prompt_cache(ref), make_prompt_cache(model)
+        a, b = ref(prompt, cache=ca), model(prompt, cache=cb)
+        mx.eval(a, b)
+        assert np.array_equal(np.array(a.view(mx.uint16)), np.array(b.view(mx.uint16))), length
+        a, b = ref(mx.array([[42]]), cache=ca), model(mx.array([[42]]), cache=cb)
+        mx.eval(a, b)
+        assert np.array_equal(np.array(a.view(mx.uint16)), np.array(b.view(mx.uint16))), length
+
+    p = mx.array([3, 1, 4, 1, 5, 9, 2, 6])
+    toks_ref = [int(t) for t, _ in generate_step(p, ref, max_tokens=16)]
+    assert [int(t) for t, _ in generate_step(p, model, max_tokens=16)] == toks_ref
+
+    if version == "2":
+        draft = build_draft(model, out, bits=8, group_size=32)
+        tp, dp = dict(tree_flatten(model.parameters())), dict(tree_flatten(draft.parameters()))
+        bias_keys = [k for k in tp if k.endswith(".bias")]
+        assert len(bias_keys) == 6 and all(dp.get(k) is tp[k] for k in bias_keys)
+        spec = [(int(t), d) for t, _, d in speculative_generate_step(p, model, draft, num_draft_tokens=3, max_tokens=16)]
+        assert [t for t, _ in spec] == toks_ref and any(d for _, d in spec)
