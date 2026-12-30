@@ -159,6 +159,86 @@ def fetch(model: str, revision: str | None = None) -> Path:
     return Path(snapshot_download(model, revision=revision))
 
 
+_LAYER = re.compile(r"(?:^|\.)layers\.(\d+)\.")
+
+
+def layer_files(weight_map: dict, first: int, last: int, n: int) -> list[str]:
+    """The weight files that layers first..last-1 of an n-layer model are in, from an index's
+    weight_map (tensor name -> file): the files of the tensors named `layers.<i>.` for those
+    layers, and for the first and the last layers also the files of the tensors outside the
+    layers (embedding, norm, head)."""
+    out = set()
+    for name, file in weight_map.items():
+        m = _LAYER.search(name)
+        if (first <= int(m.group(1)) < last) if m else (first == 0 or last == n):
+            out.add(file)
+    return sorted(out)
+
+
+def fetch_part(model: str, layers: tuple[int, int] | None = None, revision: str | None = None) -> Path:
+    """A directory holding part of a model. A local directory is returned as it is. For an HF
+    repo id: its files other than weights (config, tokenizer, a pack's records and index),
+    and with layers = (first, end) the weight files of those layers, each downloaded unless it
+    is cached. Without a connection, what the cache holds."""
+    p = Path(model).expanduser()
+    if p.is_dir():
+        return p.resolve()
+    if p.exists() or model.count("/") != 1:
+        raise FileNotFoundError(f"{model}: not a directory or an HF repo id")
+    from huggingface_hub import snapshot_download
+
+    try:
+        base = Path(snapshot_download(model, revision=revision, ignore_patterns=["*.safetensors"]))
+        if layers is None:
+            return base
+        index = base / "model.safetensors.index.json"
+        if not index.exists():  # one weight file
+            return Path(snapshot_download(model, revision=revision))
+        config = json.loads((base / "config.json").read_text())
+        n = (config.get("text_config") or config)["num_hidden_layers"]
+        files = layer_files(json.loads(index.read_text())["weight_map"], *layers, n)
+        return Path(snapshot_download(model, revision=revision, allow_patterns=files))
+    except Exception as e:
+        try:
+            return resolve(model, revision)
+        except FileNotFoundError:
+            raise e from None
+
+
+def remote_tensors(model: str, filename: str, revision: str | None = None) -> list[TensorInfo]:
+    """The tensors of a weight file in a Hub repository, from its header alone (one or two range
+    requests). `file` is the file's name in the repository and `offset` counts from the start of
+    its data: the tensors are there to be measured, not read."""
+    from huggingface_hub import HfApi
+
+    meta = HfApi().parse_safetensors_file_metadata(model, filename, revision=revision)
+    out = [TensorInfo(name, t.dtype, tuple(t.shape), Path(filename), t.data_offsets[0], t.data_offsets[1] - t.data_offsets[0]) for name, t in meta.tensors.items()]
+    return sorted(out, key=lambda t: t.offset)
+
+
+def headers(model: str, revision: str | None = None) -> tuple[Path, list[TensorInfo]]:
+    """(the directory with the model's files other than weights, every tensor of the model),
+    without reading or downloading a weight: a directory's weight files are read where they
+    are (their headers), and for a Hub repo id the headers of the weight files that its cache
+    lacks are fetched alone."""
+    base = fetch_part(model, revision=revision)
+    index = base / "model.safetensors.index.json"
+    if index.exists():
+        names = sorted(set(json.loads(index.read_text())["weight_map"].values()))
+    else:
+        names = sorted(f.name for f in base.glob("*.safetensors")) or ["model.safetensors"]
+    local = Path(model).expanduser().is_dir()
+    revision = revision or provenance(base).get("revision")  # the headers of the snapshot whose index this is
+    missing = [name for name in names if not (base / name).exists()]
+    if missing and local:
+        raise FileNotFoundError(f"{model}: {len(missing)} of its {len(names)} weight files are not there ({missing[0]}, ...)")
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(8) as pool:
+        remote = dict(zip(missing, pool.map(lambda name: remote_tensors(model, name, revision), missing)))
+    return base, [t for name in names for t in (remote[name] if name in remote else file_tensors(base / name))]
+
+
 _REPO = Path(__file__).resolve().parents[1]
 
 

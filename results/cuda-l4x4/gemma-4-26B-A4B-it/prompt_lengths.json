@@ -1,0 +1,68 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Binade--gemma-4-26B-A4B-it/snapshots/75afdfce7eca62aaaa342e4ea02d58ea4d8d138b",
+  "repo_id": "Binade/gemma-4-26B-A4B-it",
+  "revision": "75afdfce7eca62aaaa342e4ea02d58ea4d8d138b"
+ },
+ "git": {
+  "commit": "3748648aed1224e296ae130d2d3477bdfb4314ac",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "variant": "Binade, 2 stages",
+ "stages": 2,
+ "load_s": 103.3689157079989,
+ "runs": [
+  {
+   "tokens": 48,
+   "seconds": 46.36005040600139,
+   "first_time": true
+  },
+  {
+   "tokens": 48,
+   "seconds": 0.1636323189995892,
+   "first_time": false
+  },
+  {
+   "tokens": 49,
+   "seconds": 35.284553118000986,
+   "first_time": true
+  },
+  {
+   "tokens": 50,
+   "seconds": 0.16651898700001766,
+   "first_time": true
+  },
+  {
+   "tokens": 64,
+   "seconds": 0.18546840799899655,
+   "first_time": true
+  },
+  {
+   "tokens": 100,
+   "seconds": 45.91892449599982,
+   "first_time": true
+  },
+  {
+   "tokens": 200,
+   "seconds": 29.492408673000682,
+   "first_time": true
+  },
+  {
+   "tokens": 400,
+   "seconds": 11.989639730998533,
+   "first_time": true
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.17147920599927602,
+   "first_time": false
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.20170181100002083,
+   "first_time": false
+  }
+ ]
+}

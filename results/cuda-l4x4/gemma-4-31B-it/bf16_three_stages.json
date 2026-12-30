@@ -1,0 +1,171 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--google--gemma-4-31B-it/snapshots/842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "repo_id": "google/gemma-4-31B-it",
+  "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475"
+ },
+ "packed": {
+  "path": "~/.cache/huggingface/hub/models--Binade--gemma-4-31B-it/snapshots/827528ffd9fd0741abf719b116ebdcc57fa54f19",
+  "repo_id": "Binade/gemma-4-31B-it",
+  "revision": "827528ffd9fd0741abf719b116ebdcc57fa54f19"
+ },
+ "git": {
+  "commit": "85f4721c85cec666cff82fadef8eb1a04531e854",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "dataset": {
+  "repo": "Salesforce/wikitext",
+  "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet"
+ },
+ "args": {
+  "original": "google/gemma-4-31B-it",
+  "packed": "Binade/gemma-4-31B-it",
+  "stages": "3",
+  "gpus": "None",
+  "bf16": "stages",
+  "bf16_stages": "3",
+  "no_one": "True",
+  "windows": "2",
+  "window_tokens": "512",
+  "prompts": "2",
+  "prompt_tokens": "48",
+  "gen_tokens": "16",
+  "out": "results/cuda-l4x4/gemma-4-31B-it",
+  "name": "bf16_three_stages"
+ },
+ "reference": "bf16_stages",
+ "variants": {
+  "bf16_stages": {
+   "stages": 3,
+   "bounds": [
+    [
+     0,
+     19
+    ],
+    [
+     19,
+     41
+    ],
+    [
+     41,
+     60
+    ]
+   ],
+   "gpus": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "positions": 1022,
+   "positions_bit_identical": 1022,
+   "argmax_agreement": 1.0,
+   "generations": 2,
+   "generations_identical": 2,
+   "load_s": 2.2297129790003964,
+   "windows_s": 70.67098367299968,
+   "gen_s": 9.707659353000054,
+   "first_token_s": 0.9747052530001383,
+   "decode_tok_s": 3.866851990910477,
+   "loaded_gb": [
+    1.04e-07,
+    1.04e-07,
+    1.36e-07
+   ],
+   "peak_gb": [
+    21.81245516,
+    21.873210288,
+    22.120748576
+   ],
+   "nvidia_smi": [
+    [
+     "0",
+     "NVIDIA L4",
+     "21843"
+    ],
+    [
+     "1",
+     "NVIDIA L4",
+     "21877"
+    ],
+    [
+     "2",
+     "NVIDIA L4",
+     "22165"
+    ],
+    [
+     "3",
+     "NVIDIA L4",
+     "386"
+    ]
+   ]
+  },
+  "binade_stages": {
+   "stages": 3,
+   "bounds": [
+    [
+     0,
+     19
+    ],
+    [
+     19,
+     41
+    ],
+    [
+     41,
+     60
+    ]
+   ],
+   "gpus": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "positions": 1022,
+   "positions_bit_identical": 1022,
+   "argmax_agreement": 1.0,
+   "generations": 2,
+   "generations_identical": 2,
+   "load_s": 82.57205678099945,
+   "windows_s": 52.90048658000069,
+   "gen_s": 97.84525875799955,
+   "first_token_s": 45.5254285445003,
+   "decode_tok_s": 4.415399833789936,
+   "loaded_gb": [
+    16.10655012,
+    16.148318056,
+    16.189555336
+   ],
+   "peak_gb": [
+    17.29053988,
+    16.646553576,
+    19.294369488
+   ],
+   "nvidia_smi": [
+    [
+     "0",
+     "NVIDIA L4",
+     "17625"
+    ],
+    [
+     "1",
+     "NVIDIA L4",
+     "17255"
+    ],
+    [
+     "2",
+     "NVIDIA L4",
+     "20755"
+    ],
+    [
+     "3",
+     "NVIDIA L4",
+     "386"
+    ]
+   ]
+  }
+ }
+}

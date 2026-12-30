@@ -158,3 +158,41 @@ def test_r4_runtime_preserves_linear_bias(tmp_path, version):
         assert len(bias_keys) == 6 and all(dp.get(k) is tp[k] for k in bias_keys)
         spec = [(int(t), d) for t, _, d in speculative_generate_step(p, model, draft, num_draft_tokens=3, max_tokens=16)]
         assert [t for t, _ in spec] == toks_ref and any(d for _, d in spec)
+
+
+def test_loader_refuses_a_module_whose_parameter_it_would_drop():
+    """A packed module must hold every parameter of the module it replaces. mlx-lm's SwitchLinear
+    has a bias unless told otherwise and BinadeSwitchLinear has no place for one: the checkpoint's
+    bias would be dropped at load as a tensor without a parameter, and the model would compute
+    without it."""
+    import mlx.nn as nn
+    from mlx_lm.models.switch_layers import SwitchLinear
+
+    from binade.mlx.loader import swap_modules
+
+    class Experts(nn.Module):
+        def __init__(self, bias: bool):
+            super().__init__()
+            self.proj = SwitchLinear(16, 8, 4, bias=bias)
+
+    spec = {"proj.weight": {"raw": ([4, 8, 16], "uint8")}}
+    assert swap_modules(Experts(False), spec) == []
+    with pytest.raises(TypeError, match="no place for its bias"):
+        swap_modules(Experts(True), spec)
+
+
+def test_convert_refuses_a_parameter_it_cannot_carry():
+    """convert() carries a linear layer's bias to R4Linear; any other parameter beside the file
+    arrays stops it before a weight is transcoded."""
+    import mlx.nn as nn
+
+    from binade.mlx.slow_linear import BinadeLinear
+
+    class Holder(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.proj = BinadeLinear({"raw": ([8, 16], "uint8")}, bias=True)
+            self.proj.scale = mx.ones((8,))
+
+    with pytest.raises(NotImplementedError, match="no place for the scale of a BinadeLinear"):
+        convert(Holder())

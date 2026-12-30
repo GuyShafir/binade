@@ -1,0 +1,68 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Binade--Llama-3.1-8B-Instruct/snapshots/90650f79aaf5d0137ae22c2e9e0922e5d8114a96",
+  "repo_id": "Binade/Llama-3.1-8B-Instruct",
+  "revision": "90650f79aaf5d0137ae22c2e9e0922e5d8114a96"
+ },
+ "git": {
+  "commit": "3748648aed1224e296ae130d2d3477bdfb4314ac",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "variant": "Binade, one process",
+ "stages": null,
+ "load_s": 33.367250265999246,
+ "runs": [
+  {
+   "tokens": 48,
+   "seconds": 13.050113084998884,
+   "first_time": true
+  },
+  {
+   "tokens": 48,
+   "seconds": 0.10487131099944236,
+   "first_time": false
+  },
+  {
+   "tokens": 49,
+   "seconds": 10.546532825999748,
+   "first_time": true
+  },
+  {
+   "tokens": 50,
+   "seconds": 0.1563788809999096,
+   "first_time": true
+  },
+  {
+   "tokens": 64,
+   "seconds": 0.15879307900104322,
+   "first_time": true
+  },
+  {
+   "tokens": 100,
+   "seconds": 14.193699123999977,
+   "first_time": true
+  },
+  {
+   "tokens": 200,
+   "seconds": 10.192296604000148,
+   "first_time": true
+  },
+  {
+   "tokens": 400,
+   "seconds": 0.34535591500025475,
+   "first_time": true
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.1105027119992883,
+   "first_time": false
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.1311384389991872,
+   "first_time": false
+  }
+ ]
+}

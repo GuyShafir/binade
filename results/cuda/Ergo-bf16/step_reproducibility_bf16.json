@@ -1,0 +1,86 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Amazon-FMR--Ergo-bf16/snapshots/f47e685ec4b5095a0880e05cc514a4026859f9ed",
+  "repo_id": "Amazon-FMR/Ergo-bf16",
+  "revision": "f47e685ec4b5095a0880e05cc514a4026859f9ed"
+ },
+ "git": {
+  "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "variant": "BF16, layers 0 to 0",
+ "attention": "cuDNN's attention (MLX's default on CUDA)",
+ "first_layers": 1,
+ "runs": 8,
+ "windows": 2,
+ "window_tokens": 256,
+ "steps": 32,
+ "prompt_passes": 2,
+ "prompt_passes_differing": 0,
+ "step_passes": 64,
+ "step_passes_differing": 3,
+ "by_window": [
+  {
+   "window": 0,
+   "differing": [
+    {
+     "pass": 1,
+     "runs": [
+      [
+       0,
+       4,
+       5,
+       6
+      ],
+      [
+       1,
+       2,
+       3,
+       7
+      ]
+     ]
+    },
+    {
+     "pass": 5,
+     "runs": [
+      [
+       0,
+       3,
+       5,
+       7
+      ],
+      [
+       1,
+       2,
+       4,
+       6
+      ]
+     ]
+    },
+    {
+     "pass": 10,
+     "runs": [
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       6,
+       7
+      ],
+      [
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "window": 1,
+   "differing": []
+  }
+ ]
+}

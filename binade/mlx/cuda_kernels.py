@@ -894,6 +894,10 @@ REGS_DIRECT_MAX_ROWS = 8  # up to this many rows the register kernel reads x in 
 REGS_DIRECT_WPB = None  # warps per block of the direct kernel; None picks 4 or 2 by block count
 REGS_WSTAGE = 3  # units of 256 weights staged ahead by cp.async in the direct kernel (RTX PRO 6000: 2 to 4 tie, 6 and up lose SM occupancy)
 _BOUNDS = {}
+# The number of input rows reaches a kernel as an input, not as a template value: MLX compiles a
+# kernel for every set of template values (about 9 s for a fused GEMM), and a prompt's length
+# would otherwise compile each of a model's kernels again.
+ROWS = "    const int M = mrows[0];\n"
 
 
 def _bounds(b: tuple) -> mx.array:
@@ -936,13 +940,13 @@ def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "no
         if key not in _MMA:
             _MMA[key] = mx.fast.cuda_kernel(
                 name=f"binade_cuda_r4_mma_regs{mt}_{split}_w{wpb}{'_s%d' % slices if slices > 1 else ''}{'_d%d' % wstage if direct else ''}",
-                input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr"],
+                input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr", "mrows"],
                 output_names=["y" if split == "none" else "part"],
-                source=source_r4_mma_regs(mt, split, wpb, slices=slices, direct=direct, wstage=wstage),
+                source=ROWS + source_r4_mma_regs(mt, split, wpb, slices=slices, direct=direct, wstage=wstage),
             )
         (out,) = _MMA[key](
-            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr],
-            template=[("M", M), ("N", N), ("K", K), ("T", T)],
+            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr, _bounds((M,))],
+            template=[("N", N), ("K", K), ("T", T)],
             grid=(-(-N // (8 * wpb)) * 32 * wpb, gy, S),
             threadgroup=(32 * wpb, 1, 1),
             output_shapes=[out_shape],
@@ -957,14 +961,14 @@ def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "no
         if key not in _MMA:
             _MMA[key] = mx.fast.cuda_kernel(
                 name=f"binade_cuda_r4_mma_big{bm}_{split}{'_s%d' % slices if slices > 1 else ''}",
-                input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr"],
+                input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr", "mrows"],
                 output_names=["y" if split == "none" else "part"],
-                source=source_r4_mma_big(split, bm, slices),
+                source=ROWS + source_r4_mma_big(split, bm, slices),
                 shared_memory=big_smem(bm),
             )
         (out,) = _MMA[key](
-            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr],
-            template=[("M", M), ("N", N), ("K", K), ("T", T)],
+            inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr, _bounds((M,))],
+            template=[("N", N), ("K", K), ("T", T)],
             grid=(-(-M // bm) * 256, -(-N // 128), S),
             threadgroup=(256, 1, 1),
             output_shapes=[out_shape],
@@ -978,13 +982,13 @@ def r4_gemm(a: dict, x: mx.array, N: int, K: int, bounds: list, split: str = "no
     if key not in _MMA:
         _MMA[key] = mx.fast.cuda_kernel(
             name=f"binade_cuda_r4_mma_{bm}x{bn}_{wm}x{wn}_{split}",
-            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr"],
+            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr", "mrows"],
             output_names=["y" if split == "none" else "part"],
-            source=source_r4_mma(bm, bn, wm, wn, split),
+            source=ROWS + source_r4_mma(bm, bn, wm, wn, split),
         )
     (out,) = _MMA[key](
-        inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr],
-        template=[("M", M), ("N", N), ("K", K), ("T", T)],
+        inputs=[x, a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], kr, _bounds((M,))],
+        template=[("N", N), ("K", K), ("T", T)],
         grid=(-(-N // bn) * 128, -(-M // bm), S),
         threadgroup=(128, 1, 1),
         output_shapes=[out_shape],
@@ -1006,13 +1010,13 @@ def r4_gather_mm(a: dict, x: mx.array, idx: mx.array, n: int, rs: int, r0: int, 
     if key not in _MMA:
         _MMA[key] = mx.fast.cuda_kernel(
             name=f"binade_cuda_r4_mma_gather{mt}_w{wpb}",
-            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr", "idx"],
+            input_names=["x", "raw", "codes", "flags", "esc", "tbl", "row_esc", "kr", "idx", "mrows"],
             output_names=["y"],
-            source=source_r4_mma_regs(mt, "none", wpb, gather=True),
+            source=ROWS + source_r4_mma_regs(mt, "none", wpb, gather=True),
         )
     (y,) = _MMA[key](
-        inputs=[x.reshape(S, K), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], _bounds((0, K)), _u32(idx)],
-        template=[("M", S), ("N", n), ("K", K), ("T", -(-K // TILE)), ("RS", rs), ("R0", r0)],
+        inputs=[x.reshape(S, K), a["raw"], a["codes"], a["flags"], a["esc"], a["table"], a["row_esc"], _bounds((0, K)), _u32(idx), _bounds((S,))],
+        template=[("N", n), ("K", K), ("T", -(-K // TILE)), ("RS", rs), ("R0", r0)],
         grid=(-(-n // (8 * wpb)) * 32 * wpb, -(-S // (16 * mt)), 1),
         threadgroup=(32 * wpb, 1, 1),
         output_shapes=[(S, n)],
@@ -1023,10 +1027,10 @@ def r4_gather_mm(a: dict, x: mx.array, idx: mx.array, n: int, rs: int, r0: int, 
 
 def _split_reduce(out: mx.array, M: int, N: int, S: int, split: str) -> mx.array:
     if split not in _REDUCE:
-        _REDUCE[split] = mx.fast.cuda_kernel(name=f"binade_cuda_split_reduce_{split}", input_names=["part"], output_names=["y"], source=SOURCE_SPLIT_INPLACE if split == "inplace" else SOURCE_SPLIT_REDUCE)
+        _REDUCE[split] = mx.fast.cuda_kernel(name=f"binade_cuda_split_reduce_{split}", input_names=["part", "mrows"], output_names=["y"], source=ROWS + (SOURCE_SPLIT_INPLACE if split == "inplace" else SOURCE_SPLIT_REDUCE))
     (y,) = _REDUCE[split](
-        inputs=[out],
-        template=[("M", M), ("N", N), ("S", S)],
+        inputs=[out, _bounds((M,))],
+        template=[("N", N), ("S", S)],
         grid=(-(-(M * N) // 256) * 256, 1, 1),
         threadgroup=(256, 1, 1),
         output_shapes=[(M, N)],

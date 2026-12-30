@@ -1,0 +1,128 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Amazon-FMR--Ergo-bf16/snapshots/f47e685ec4b5095a0880e05cc514a4026859f9ed",
+  "repo_id": "Amazon-FMR/Ergo-bf16",
+  "revision": "f47e685ec4b5095a0880e05cc514a4026859f9ed"
+ },
+ "packed": {
+  "path": "~/.cache/huggingface/hub/models--Binade--Ergo-bf16/snapshots/8bde52f06703126832c39095678b9b7f900897b4",
+  "repo_id": "Binade/Ergo-bf16",
+  "revision": "8bde52f06703126832c39095678b9b7f900897b4"
+ },
+ "git": {
+  "commit": "46abbe998bd433361096836ad19cf6ad73bf6e52",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "args": {
+  "bf16_bounds": "0-2",
+  "binade_bounds": "0-2",
+  "windows": "1",
+  "window_tokens": "32",
+  "steps": "4",
+  "piece_experts": "16",
+  "last_stage": "False",
+  "cudnn_attention": "False",
+  "name": "layers_small"
+ },
+ "tokens": "WikiText-2 (raw)",
+ "attention": "mlx",
+ "positions": 36,
+ "positions_bit_identical": 36,
+ "prompt_positions": 32,
+ "prompt_positions_bit_identical": 32,
+ "step_positions": 4,
+ "step_positions_bit_identical": 4,
+ "finite": true,
+ "stages": {
+  "bf16": [
+   {
+    "variant": "bf16",
+    "first": 0,
+    "last": 2,
+    "load_s": 345.935072237,
+    "loaded": {
+     "active": 36323101704,
+     "peak": 36331260936,
+     "cache": 0
+    },
+    "peak": {
+     "active": 44913036304,
+     "peak": 44982314696,
+     "cache": 107142736
+    },
+    "smi_loaded": [
+     [
+      "0",
+      "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "2750",
+      "97887"
+     ]
+    ],
+    "smi_end": [
+     [
+      "0",
+      "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "27584",
+      "97887"
+     ]
+    ],
+    "prompt_s": [
+     22.37938141299992
+    ],
+    "step_ms": [
+     1357.2980200001439,
+     15.319058999921253,
+     45.260813999902894,
+     33.47492600005353
+    ],
+    "finite": true
+   }
+  ],
+  "binade": [
+   {
+    "variant": "binade",
+    "first": 0,
+    "last": 2,
+    "load_s": 224.60461982900006,
+    "loaded": {
+     "active": 29728459280,
+     "peak": 33278608400,
+     "cache": 0
+    },
+    "peak": {
+     "active": 38335600280,
+     "peak": 38400651536,
+     "cache": 104469296
+    },
+    "smi_loaded": [
+     [
+      "0",
+      "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "6552",
+      "97887"
+     ]
+    ],
+    "smi_end": [
+     [
+      "0",
+      "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "24560",
+      "97887"
+     ]
+    ],
+    "prompt_s": [
+     19.23974078900028
+    ],
+    "step_ms": [
+     5138.440512000216,
+     9.506759000032616,
+     28.333216999726574,
+     21.62978700016538
+    ],
+    "finite": true
+   }
+  ]
+ }
+}

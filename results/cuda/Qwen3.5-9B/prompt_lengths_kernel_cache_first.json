@@ -1,0 +1,73 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Binade--Qwen3.5-9B/snapshots/79983abd2b0f70aba66d9f03cf7933324ba844ee",
+  "repo_id": "Binade/Qwen3.5-9B",
+  "revision": "79983abd2b0f70aba66d9f03cf7933324ba844ee"
+ },
+ "git": {
+  "commit": "8bb7ccc2004f39b4dfe7ab054a9f11f51bdadc50",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "variant": "Binade, one process",
+ "stages": null,
+ "load_s": 11.846606878000784,
+ "kernel_cache": {
+  "on": true,
+  "files_before": 0,
+  "files_after": 33
+ },
+ "runs": [
+  {
+   "tokens": 48,
+   "seconds": 26.175981168000362,
+   "first_time": true
+  },
+  {
+   "tokens": 48,
+   "seconds": 0.07419270199989114,
+   "first_time": false
+  },
+  {
+   "tokens": 49,
+   "seconds": 4.640368019000562,
+   "first_time": true
+  },
+  {
+   "tokens": 50,
+   "seconds": 0.07870811099928687,
+   "first_time": true
+  },
+  {
+   "tokens": 64,
+   "seconds": 1.6114809999999125,
+   "first_time": true
+  },
+  {
+   "tokens": 100,
+   "seconds": 6.952925857000082,
+   "first_time": true
+  },
+  {
+   "tokens": 200,
+   "seconds": 4.807970425000349,
+   "first_time": true
+  },
+  {
+   "tokens": 400,
+   "seconds": 0.48995937400013645,
+   "first_time": true
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.0686093449994587,
+   "first_time": false
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.11712275100035185,
+   "first_time": false
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "source": {
+  "repo_id": "google/gemma-4-31B-it",
+  "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475"
+ },
+ "was": {
+  "pack": "Binade/gemma-4-31B-it",
+  "hub_revision": "827528ffd9fd0741abf719b116ebdcc57fa54f19",
+  "git": "4d2376c8c5410335c626e7a2121769e4c202bea5",
+  "output_bytes": 42303346396,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed"
+  ]
+ },
+ "now": {
+  "pack": "~/work/packs/gemma-4-31B-it",
+  "git": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "output_bytes": 42303365980,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed"
+  ]
+ },
+ "git": {
+  "commit": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "dirty": false
+ },
+ "decoder": "numpy",
+ "tensors": 2832,
+ "tensor_bytes": 42302701348,
+ "identical_tensors": true,
+ "restored_equal_pack": 2,
+ "restored_equal_hub": 2,
+ "compare_seconds": 127.42501401800018,
+ "check_seconds": 2092.9245000789997,
+ "files": [
+  {
+   "file": "model-00001-of-00002.safetensors",
+   "tensors": 2377,
+   "tensor_bytes": 33742381348,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 49784788364,
+   "restored_sha256": "eeef8791537bc04f110967c513149e037d2a9ae97d49add7291ebfa62806bbfa",
+   "pack_sha256": "eeef8791537bc04f110967c513149e037d2a9ae97d49add7291ebfa62806bbfa",
+   "hub_sha256": "eeef8791537bc04f110967c513149e037d2a9ae97d49add7291ebfa62806bbfa"
+  },
+  {
+   "file": "model-00002-of-00002.safetensors",
+   "tensors": 455,
+   "tensor_bytes": 8560320000,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 12761549884,
+   "restored_sha256": "018912220f559f7025d60333e0996183cd538aa77ad6f4988a89ce47be681f10",
+   "pack_sha256": "018912220f559f7025d60333e0996183cd538aa77ad6f4988a89ce47be681f10",
+   "hub_sha256": "018912220f559f7025d60333e0996183cd538aa77ad6f4988a89ce47be681f10"
+  }
+ ],
+ "all_equal": true
+}

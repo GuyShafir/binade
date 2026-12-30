@@ -1,0 +1,237 @@
+{
+ "reference": "bf16",
+ "device": "NVIDIA L4",
+ "prompt_tokens": 64,
+ "steps": 48,
+ "runs": [
+  {
+   "mode": "bf16",
+   "label": "PyTorch BF16 (stock)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 6.163391305999994,
+   "load_peak_bytes": 16060523520,
+   "held_bytes": 16060523520,
+   "decode": null
+  },
+  {
+   "mode": "packed",
+   "label": "Binade, packed weights rebuilt per product",
+   "model": "Binade/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 48.88803017700002,
+   "load_peak_bytes": 13501578240,
+   "held_bytes": 13170187264,
+   "decode": {
+    "weights": 225,
+    "bf16_bytes": 15009316864,
+    "seconds": 0.1216414130000203,
+    "bf16_gb_per_s": 123.38985953737233,
+    "packed_bytes": 12116682786,
+    "packed_as_bf16_bytes": 16059990016
+   }
+  },
+  {
+   "mode": "converted",
+   "label": "Binade, packed weights rebuilt per product (stock load, then convert)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 14.912403083999948,
+   "load_peak_bytes": 17274534400,
+   "held_bytes": 13169138688,
+   "decode": {
+    "weights": 225,
+    "bf16_bytes": 15009316864,
+    "seconds": 0.12158561599994755,
+    "bf16_gb_per_s": 123.44648452499904,
+    "packed_bytes": 12116682786,
+    "packed_as_bf16_bytes": 16059990016
+   }
+  }
+ ],
+ "table": [
+  {
+   "mode": "bf16",
+   "batch": 1,
+   "tokens_per_s": 16.274004767300944,
+   "against_reference": 1.0,
+   "step_ms": 61.4476900000227,
+   "prompt_s": 0.07270432300003904,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.094373888,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 8,
+   "tokens_per_s": 122.91521015343555,
+   "against_reference": 1.0,
+   "step_ms": 65.08551699999998,
+   "prompt_s": 0.158712563999984,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.272474112,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 32,
+   "tokens_per_s": 434.78701859392294,
+   "against_reference": 1.0,
+   "step_ms": 73.5992534999923,
+   "prompt_s": 0.5486669330000495,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.880669696,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 128,
+   "tokens_per_s": 1427.2244536355865,
+   "against_reference": 1.0,
+   "step_ms": 89.68456200000219,
+   "prompt_s": 2.2185424419999435,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 19.31135488,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 1,
+   "tokens_per_s": 5.94182390517856,
+   "against_reference": 0.36511135336013645,
+   "step_ms": 168.2984914999679,
+   "prompt_s": 0.18402678799998284,
+   "prompt_against_reference": 0.39507467249847245,
+   "peak_gb": 13.204037632,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 8,
+   "tokens_per_s": 44.92974547710513,
+   "against_reference": 0.36553446413197477,
+   "step_ms": 178.0557605000581,
+   "prompt_s": 0.2666330420000804,
+   "prompt_against_reference": 0.5952471712036955,
+   "peak_gb": 13.382137856,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 32,
+   "tokens_per_s": 173.40135915616574,
+   "against_reference": 0.3988190809305579,
+   "step_ms": 184.54295949999278,
+   "prompt_s": 0.684804993000057,
+   "prompt_against_reference": 0.8012017123245535,
+   "peak_gb": 13.990423552,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 128,
+   "tokens_per_s": 619.9612798340307,
+   "against_reference": 0.43438246749121745,
+   "step_ms": 206.46450699996421,
+   "prompt_s": 2.417214096000066,
+   "prompt_against_reference": 0.9178096576844895,
+   "peak_gb": 16.421018624,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 1,
+   "tokens_per_s": 5.94866142789275,
+   "against_reference": 0.3655315033362461,
+   "step_ms": 168.10504549999905,
+   "prompt_s": 0.18432304700002078,
+   "prompt_against_reference": 0.394439676336464,
+   "peak_gb": 13.203349504,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 8,
+   "tokens_per_s": 44.943678955123495,
+   "against_reference": 0.36564782258452894,
+   "step_ms": 178.00055949999205,
+   "prompt_s": 0.2689430520000542,
+   "prompt_against_reference": 0.5901344646001564,
+   "peak_gb": 13.380302848,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 32,
+   "tokens_per_s": 172.71826767771444,
+   "against_reference": 0.39724798646536347,
+   "step_ms": 185.27281699994091,
+   "prompt_s": 0.6877873969999655,
+   "prompt_against_reference": 0.7977275178249261,
+   "peak_gb": 13.988236288,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 128,
+   "tokens_per_s": 621.1234978881456,
+   "against_reference": 0.4351967879375595,
+   "step_ms": 206.07817999996314,
+   "prompt_s": 2.4177789789999906,
+   "prompt_against_reference": 0.917595223248052,
+   "peak_gb": 16.419970048,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  }
+ ]
+}

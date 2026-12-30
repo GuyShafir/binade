@@ -11,6 +11,13 @@ here is the download and the read from disk (about two thirds of BF16); the load
 takes BF16's memory. (Computing from the compressed layout, which is what saves memory, is
 the MLX runtime: binade.mlx.)
 
+    model, tokenizer = load("Binade/Llama-3.1-8B-Instruct", device="cuda", packed=True)
+
+keeps the weights packed on the GPU instead (about 12 bits a weight) and rebuilds each one as
+BF16 just before PyTorch's product reads it (binade.torch.packed). The outputs are still the
+stock model's; memory drops by about a fifth and decoding runs at about half the stock speed,
+because every pass writes the BF16 weights again before it reads them.
+
 `tensors` and `state_dict` give the checkpoint's tensors as stored, without transformers.
 
 A model that needs several GPUs loads with `device_map`, as from_pretrained takes it:
@@ -170,7 +177,7 @@ def _as_from_pretrained(model, packed, device_map, use_kernels) -> None:
             model.generation_config = GenerationConfig.from_pretrained(packed, config_file_name="config.json", _from_model_config=True)
 
 
-def load(path, device="cpu", model_class=None, tokenizer: bool = True, gpu: bool = True, revision: str | None = None, device_map=None, max_memory=None, use_kernels=None):
+def load(path, device="cpu", model_class=None, tokenizer: bool = True, gpu: bool = True, revision: str | None = None, device_map=None, max_memory=None, use_kernels=None, packed: bool = False):
     """(model, tokenizer): the transformers model the checkpoint was saved from (the class in the
     pack's config, or `model_class`) holding the original BF16 weights on `device`, in eval mode,
     as that class's from_pretrained(source, dtype=torch.bfloat16) gives it, and the pack's
@@ -182,13 +189,18 @@ def load(path, device="cpu", model_class=None, tokenizer: bool = True, gpu: bool
     `device_map` ("auto", "balanced", "sequential", or a module -> device map) and `max_memory`
     spread the model over several devices as from_pretrained does with the same arguments;
     `device` is then not used. The map is left on the model as hf_device_map. `use_kernels` is
-    from_pretrained's argument of that name (_as_from_pretrained)."""
+    from_pretrained's argument of that name (_as_from_pretrained).
+
+    `packed`: the linear layers and plain embedding tables keep their weights in the R4 layout
+    (about 12.07 bits a weight in memory) and rebuild each as BF16 for the product that uses it
+    (binade.torch.packed); outputs are the stock model's. The BF16 checkpoint is never whole in
+    memory: each tensor is packed as it is decoded."""
     import warnings
 
     from transformers import AutoConfig, AutoTokenizer
 
-    packed = st.fetch(str(path), revision)
-    config = AutoConfig.from_pretrained(packed)
+    src = st.fetch(str(path), revision)
+    config = AutoConfig.from_pretrained(src)
     default = torch.get_default_dtype()
     torch.set_default_dtype(torch.bfloat16)  # as from_pretrained(dtype=torch.bfloat16) builds it: buffers a model derives at construction take this dtype
     try:
@@ -209,8 +221,20 @@ def load(path, device="cpu", model_class=None, tokenizer: bool = True, gpu: bool
     if device_map is not None:
         device_map = _device_map(model, device_map, max_memory)
         device = _placer(device_map)
-    result = model.load_state_dict({n: cast(n, t) for n, t in tensors(packed, device, gpu)}, strict=False, assign=True)
-    model.tie_weights()  # tied heads follow the assigned embedding
+    if packed:
+        from . import packed as pk
+
+        modules, rest = dict(model.named_modules()), {}
+        for n, t in tensors(src, device, gpu):
+            t = cast(n, t)
+            if not pk.install(model, modules, n, t):
+                rest[n] = t
+            del t
+        result = model.load_state_dict(rest, strict=False, assign=True)
+        pk.tie(model)  # a head tied to a packed table shares its arrays
+    else:
+        result = model.load_state_dict({n: cast(n, t) for n, t in tensors(src, device, gpu)}, strict=False, assign=True)
+        model.tie_weights()  # tied heads follow the assigned embedding
     empty = [n for n, p in model.named_parameters() if p.device.type == "meta"]
     if empty:
         raise ValueError(f"{path}: {len(empty)} parameters of {type(model).__name__} the pack does not fill: {empty[:8]} (tensors it does not take: {result.unexpected_keys[:8]})")
@@ -223,9 +247,9 @@ def load(path, device="cpu", model_class=None, tokenizer: bool = True, gpu: bool
         model.to(next(iter(device_map.values())))
         model.hf_device_map = device_map
     model.eval()
-    _as_from_pretrained(model, packed, device_map, use_kernels)
+    _as_from_pretrained(model, src, device_map, use_kernels)
     if several:  # buffers move and the hooks that carry activations between devices go on, as in from_pretrained
         from transformers.integrations.accelerate import accelerate_dispatch
 
         accelerate_dispatch(model, None, device_map, None, None, False)
-    return model, (AutoTokenizer.from_pretrained(packed) if tokenizer else None)
+    return model, (AutoTokenizer.from_pretrained(src) if tokenizer else None)

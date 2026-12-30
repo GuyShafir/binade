@@ -27,14 +27,15 @@ import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
 
+from .. import st
 from ..format import TILE
 from . import cublas_plan
 from . import cuda_kernels as ck
 from .kernel import _kernel_r4_gemm, _kernel_r4_pf, _kernel_r4_wide
 from .kernel import r4_decode as r4_decode_metal
-from .moe import BinadeSwitchGLU, R4SwitchGLU, holders
+from .moe import BinadeSwitchGLU, BinadeSwitchLinear, R4SwitchGLU, R4SwitchLinear, holders
 from .rice_kernel import rice_ranks
-from .slow_linear import CHUNK, BinadeEmbedding, BinadeLinear, _plan
+from .slow_linear import CHUNK, BinadeDense, BinadeEmbedding, BinadeLinear, _plan
 
 PREFETCH = 2  # tiles loaded ahead in the matvec kernel
 CUDA = ck.available()  # MLX's CUDA backend: cuda_kernels.py replaces the Metal kernels
@@ -135,12 +136,13 @@ def use_mma(M: int, N: int, K: int) -> bool:
     return not split_k
 
 
-def _rank_chunks(module, R: int, K: int):
-    """[tiles, 128] uint8 ranks of consecutive whole rows, chunk by chunk."""
+def _rank_chunks(module, R: int, K: int, rows: int | None = None):
+    """[tiles, 128] uint8 ranks of consecutive whole rows, chunk by chunk (of `rows` rows when
+    given, format 2 only)."""
     w = module.weight
     if "bits" in w:  # format 2, Rice
         T = -(-K // TILE)
-        rows = max(1, CHUNK // K)
+        rows = rows or max(1, CHUNK // K)
         bits = w["bits"] if w["bits"].size else mx.zeros((1,), dtype=mx.uint32)
         ends = mx.concatenate([w["roff"][1:], mx.array([w["bits"].size], dtype=mx.uint32)])
         for r0 in range(0, R, rows):
@@ -150,6 +152,8 @@ def _rank_chunks(module, R: int, K: int):
                 raise ValueError(f"Rice stream of rows {r0}..{r1} does not end where the next row starts")
             yield rank.reshape(-1, TILE)
         return
+    if rows:
+        raise NotImplementedError("a format 1 weight is transcoded in its file's chunks")
     table_np = np.array(w["table"])
     inv = np.full(256, 255, np.int64)
     for r in range(255, -1, -1):  # smallest rank wins for zero padding
@@ -159,9 +163,80 @@ def _rank_chunks(module, R: int, K: int):
         yield inv_mx[c.exponents(w)]
 
 
+def _codes(rank: mx.array, table_np: np.ndarray, T: int) -> tuple:
+    """One chunk of ranks [tiles, 128] as R4: (codes [tiles, 32] uint16, evaluated; flag per tile;
+    escapes per row of T tiles; the escaped exponents in row order, or None)."""
+    q = mx.minimum(rank, 15).astype(mx.uint16).reshape(-1, 32, 4)
+    codes = q[..., 0] | (q[..., 1] << 4) | (q[..., 2] << 8) | (q[..., 3] << 12)
+    hit = rank >= 15
+    per_tile = hit.astype(mx.int32).sum(axis=1)
+    mx.eval(codes, per_tile)
+    pt = np.array(per_tile)
+    esc = table_np[np.array(rank)[np.array(hit)]] if pt.any() else None
+    return codes, (pt > 0).astype(np.uint8), pt.reshape(-1, T).sum(axis=1), esc
+
+
+DIM_LIMIT = 1 << 31  # MLX's shape dimensions are 32-bit integers
+
+
+def _code_words(codes):
+    """The R4 code words [tiles, 32] (numpy or MLX) as the array the runtime holds: one row of
+    words, or, from 2^31 words on (one of Amazon Ergo's expert stacks has exactly that many),
+    the two dimensions they came in. The kernels read the words through a pointer either way."""
+    if codes.size < DIM_LIMIT:
+        codes = codes.reshape(-1)
+    return codes if isinstance(codes, mx.array) else mx.array(codes)
+
+
+def _transcode_transposed(module) -> dict:
+    """R4 arrays for a weight held as [.., I, O] on file (Amazon Ergo's experts), laid out as
+    the rows of the transposed matrices, [.., O, I]: what the kernels multiply from. One stored
+    matrix at a time: its ranks are decoded and transposed on the GPU, its raw bytes are read
+    from the file (when the loader recorded where they are) and transposed on the host, and
+    both are assembled in host memory, so the GPU never holds a second copy of the tensor."""
+    w = module.weight
+    raw = w["raw"]
+    I, O = raw.shape[-2:]
+    E = raw.size // (I * O)
+    if I % 4:
+        raise ValueError(f"R4 needs K % 4 == 0, got {I}")
+    T = -(-I // TILE)
+    pad = T * TILE - I
+    table_np = np.array(w["table"])
+    info = getattr(module, "_raw_file", None)
+    stack = None if info is not None else raw.reshape(E, I, O)
+    raws = np.empty((E * O, I), np.uint8)
+    codes = np.empty((E * O * T, 32), np.uint16)
+    flags, esc, per_row = [], [], []
+    for e, rank in enumerate(_rank_chunks(module, E * I, O, rows=I)):
+        r = rank.reshape(I, -1)[:, :O].T
+        r = (mx.pad(r, [(0, 0), (0, pad)]) if pad else mx.contiguous(r)).reshape(-1, TILE)
+        c, f, n, x = _codes(r, table_np, T)
+        codes[e * O * T : (e + 1) * O * T] = np.array(c)
+        flags.append(f)
+        per_row.append(n)
+        if x is not None:
+            esc.append(x)
+        raws[e * O : (e + 1) * O] = (st.read(info, (e * I, (e + 1) * I)) if info is not None else np.array(stack[e])).T
+        del r, c, rank
+    per_row = np.concatenate(per_row)
+    return {
+        "raw": mx.array(raws),
+        "table": w["table"],
+        "codes": _code_words(codes),
+        "flags": mx.array(np.concatenate(flags)),
+        "esc": mx.array(np.concatenate(esc + [np.zeros(1, np.uint8)])),
+        "row_esc": mx.array((np.cumsum(per_row) - per_row).astype(np.uint32)),
+        "shape": (*raw.shape[:-2], O, I),
+    }
+
+
 def transcode(module) -> dict:
     """R4 arrays for a format 1 or 2 module. Rows of K weights, K % 4 == 0 (raw bytes are read
-    four at a time); a last tile with K % 128 weights is padded with code 0."""
+    four at a time); a last tile with K % 128 weights is padded with code 0. A module marked
+    `transposed` goes through _transcode_transposed."""
+    if getattr(module, "transposed", False):
+        return _transcode_transposed(module)
     w = module.weight
     raw = w["raw"]
     K = raw.shape[-1]
@@ -172,21 +247,17 @@ def transcode(module) -> dict:
     table_np = np.array(w["table"])
     codes, flags, esc, per_row = [], [], [], []
     for rank in _rank_chunks(module, R, K):
-        q = mx.minimum(rank, 15).astype(mx.uint16).reshape(-1, 32, 4)
-        codes.append(q[..., 0] | (q[..., 1] << 4) | (q[..., 2] << 8) | (q[..., 3] << 12))
-        hit = rank >= 15
-        per_tile = hit.astype(mx.int32).sum(axis=1)
-        mx.eval(codes[-1], per_tile)
-        pt = np.array(per_tile)
-        flags.append((pt > 0).astype(np.uint8))
-        per_row.append(pt.reshape(-1, T).sum(axis=1))
-        if pt.any():
-            esc.append(table_np[np.array(rank)[np.array(hit)]])
+        c, f, n, x = _codes(rank, table_np, T)
+        codes.append(c)
+        flags.append(f)
+        per_row.append(n)
+        if x is not None:
+            esc.append(x)
     per_row = np.concatenate(per_row)
     return {
         "raw": raw.reshape(R, K),
         "table": w["table"],
-        "codes": mx.concatenate(codes).reshape(-1),
+        "codes": _code_words(mx.concatenate(codes)),
         "flags": mx.array(np.concatenate(flags)),
         "esc": mx.array(np.concatenate(esc + [np.zeros(1, np.uint8)])),
         "row_esc": mx.array((np.cumsum(per_row) - per_row).astype(np.uint32)),
@@ -359,7 +430,7 @@ class R4Embedding(nn.Module, _R4):
         a = self._a
         flat = ids.reshape(-1).astype(mx.uint32)
         n, W = flat.size, self.T * 32
-        g = a["codes"][flat[:, None] * W + mx.arange(W, dtype=mx.uint32)[None, :]]
+        g = a["codes"].reshape(-1)[flat[:, None] * W + mx.arange(W, dtype=mx.uint32)[None, :]]
         c = ((g[..., None] >> mx.array([0, 4, 8, 12], dtype=mx.uint16)) & 15).astype(mx.uint8).reshape(n, W * 4)[:, : self.K]
         e = a["table"][c]
         hit = c == 15
@@ -420,11 +491,13 @@ def _evaluated(a: dict) -> dict:
     return a
 
 
-def convert(model: nn.Module, log=None) -> int:
+def convert(model: nn.Module, log=None, only=None) -> int:
     """Swap every file-array module for its runtime counterpart in place (R4, or RiceEmbedding
-    for a gather-only format 2 table); returns how many were converted.
+    for a gather-only format 2 table); returns how many were converted. `only(path)` picks the
+    modules to convert (a pipeline stage converts the ones it runs; the others stay unread).
     Holds only paths between swaps, so each v1 module is freed as soon as it is replaced."""
-    paths = [path for path, m in model.named_modules() if isinstance(m, (BinadeLinear, BinadeEmbedding, BinadeSwitchGLU))]
+    packed = (BinadeLinear, BinadeEmbedding, BinadeSwitchGLU, BinadeSwitchLinear, BinadeDense)
+    paths = [path for path, m in model.named_modules() if isinstance(m, packed) and (only is None or only(path))]
 
     def resolve(path):
         parent_path, _, leaf = path.rpartition(".")
@@ -436,6 +509,9 @@ def convert(model: nn.Module, log=None) -> int:
     for i, path in enumerate(paths, 1):
         parent, leaf = resolve(path)
         m = parent[int(leaf)] if isinstance(parent, list) else getattr(parent, leaf)
+        lost = sorted(set(m.parameters()) - {"weight", "gate_up_proj", "down_proj"} - ({"bias"} if type(m) is BinadeLinear else set()))
+        if lost:  # every parameter beside the file arrays has to reach the module that replaces this one
+            raise NotImplementedError(f"{path}: the R4 runtime has no place for the {', '.join(lost)} of a {type(m).__name__}")
         if isinstance(m, BinadeSwitchGLU):
             gu, dn = (R4Linear(_evaluated(transcode(h))) for h in holders(m))
             new = R4SwitchGLU(gu, dn, m._activation)
@@ -443,6 +519,10 @@ def convert(model: nn.Module, log=None) -> int:
         elif isinstance(m, BinadeEmbedding) and m.gather_only and "bits" in m.weight:
             new = RiceEmbedding(m.weight)
             mx.eval(*new._a.values())
+        elif isinstance(m, BinadeSwitchLinear):
+            new = R4SwitchLinear(R4Linear(_evaluated(transcode(m))))
+        elif isinstance(m, BinadeDense):  # decoded once, for a module that computes with the whole weight
+            new = m._module.with_weight(R4Linear(_evaluated(transcode(m))).dense())
         else:
             a = _evaluated(transcode(m))
             if isinstance(m, BinadeEmbedding):

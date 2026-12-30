@@ -1,0 +1,32 @@
+{
+ "packed": "Binade/Qwen3.5-4B",
+ "mode": "check",
+ "decoder": "numpy",
+ "gpus": [],
+ "jobs": null,
+ "stream": true,
+ "runs": 1,
+ "complete": true,
+ "files": 2,
+ "bytes": 9319828096,
+ "seconds": 273.8956854810003,
+ "all_match_source_sha256": true,
+ "results": [
+  {
+   "file": "model.safetensors-00001-of-00002.safetensors",
+   "bytes": 5329398688,
+   "sha256": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61",
+   "exact": true,
+   "seconds": 273.00135369799955,
+   "gpu": null
+  },
+  {
+   "file": "model.safetensors-00002-of-00002.safetensors",
+   "bytes": 3990429408,
+   "sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+   "exact": true,
+   "seconds": 210.18361499499952,
+   "gpu": null
+  }
+ ]
+}

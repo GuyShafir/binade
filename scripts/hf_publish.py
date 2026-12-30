@@ -5,7 +5,9 @@
 
 Refuses a pack other than the one the bit-exact round trip checked: binade_pack.json's commit
 and output size must match results/<model>/roundtrip_v2.json, which must report no mismatched
-values. Stages the pack in models/hf-staging/<repo name> (hard links), with binade_pack.json's
+values, or the pack must be that one packed again, as scripts/repack_check.py recorded it
+(repack.json beside the round trip: the same tensors byte for byte, every restored file with the
+SHA-256 the Hub lists for the source's). Stages the pack in models/hf-staging/<repo name> (hard links), with binade_pack.json's
 local source path made home-relative and the base model's README replaced by a model card whose
 numbers all come from the committed result files, plus the license files the base model's
 license asks a redistribution to carry. When results/<model>/snapshot_sha256.json shows the packed
@@ -81,8 +83,21 @@ def verified(packed: Path, model: str) -> dict:
     if rt["mismatched_elements"] or rt["missing"] or rt["extra"]:
         raise SystemExit(f"{name} does not report an exact round trip")
     if meta["git"] != rt["pack_git"] or meta["output_bytes"] != rt["output_bytes"]:
-        raise SystemExit(f"{packed} is not the pack {name} checked ({meta['git'][:7]}, {meta['output_bytes']} bytes vs {rt['pack_git'][:7]}, {rt['output_bytes']})")
+        rp = repacked(model, meta)
+        if rp is None or (rp["was"]["git"], rp["was"]["output_bytes"]) != (rt["pack_git"], rt["output_bytes"]):
+            raise SystemExit(f"{packed} is not the pack {name} checked ({meta['git'][:7]}, {meta['output_bytes']} bytes vs {rt['pack_git'][:7]}, {rt['output_bytes']}), "
+                             "and no repack.json beside it shows it is that pack made again (scripts/repack_check.py)")
     return meta
+
+
+def repacked(model: str, meta: dict) -> dict | None:
+    """The record that this pack is an earlier one packed again with its source headers
+    (scripts/repack_check.py): the same tensors byte for byte, and every restored file with the
+    SHA-256 the Hub lists for the source file. None when there is no such record for this pack."""
+    rp = j(roundtrip(model).parent / "repack.json")
+    if rp and rp["all_equal"] and (rp["now"]["git"], rp["now"]["output_bytes"]) == (meta["git"], meta["output_bytes"]):
+        return rp
+    return None
 
 
 def origin(model: str, meta: dict) -> str:
@@ -130,8 +145,11 @@ def card(base: str, orig: str, repo: str, name: str, model: str, meta: dict, pac
     rt_path = roundtrip(model)
     rt = j(rt_path)
     bits = sum(c["bits"] for c in rt["classes"].values()) / sum(c["numel"] for c in rt["classes"].values())
-    gb_in, gb_out = rt["input_bytes"] / 1e9, rt["output_bytes"] / 1e9
+    gb_in, gb_out = rt["input_bytes"] / 1e9, meta["output_bytes"] / 1e9
     dirs = result_dirs(model)
+    rp = repacked(model, meta)
+    sources = meta.get("source_files") or {}
+    whole = bool(sources) and all(f.get("sha256") for f in sources.values())  # every weight file comes back byte for byte
     link = lambda p: f"[{p.relative_to(RES).as_posix()}]({GITHUB}/blob/main/results/{p.relative_to(RES).as_posix()})"
 
     front = ["---", f"license: {cd.get('license', 'other')}"]
@@ -161,6 +179,10 @@ def card(base: str, orig: str, repo: str, name: str, model: str, meta: dict, pac
         "|---|---|",
         f"| every tensor unpacked and compared with the original checkpoint | {rt['tensors_checked']} tensors, {rt['mismatched_elements']} values differ ({link(rt_path.with_suffix('.md'))}) |",
     ]
+    if rp:
+        n = len(rp["files"])
+        out.append(f"| the pack decoded and each restored file hashed (`binade unpack --check`) | {rp['restored_equal_hub']} / {n} file{'s' if n > 1 else ''} "
+                   f"with the SHA-256 the Hub lists for the file at [{base}](https://huggingface.co/{base}/tree/{meta['source']['revision']}) ([repack.json](repack.json)) |")
     for i, d in enumerate(dirs):
         c = j(d / "exactness_scale.json")
         b = c["variants"]["binade"]
@@ -216,7 +238,13 @@ def card(base: str, orig: str, repo: str, name: str, model: str, meta: dict, pac
         "print(generate(model, tokenizer, prompt, max_tokens=200))",
         "```",
         "",
-        f"To get the original BF16 checkpoint back, bit for bit: `binade unpack {repo} --out {repo.split('/')[-1]}-bf16`.",
+        *([
+            f"To get the original checkpoint back: `binade unpack {repo} --out {repo.split('/')[-1]}-bf16` (binade 0.1.4 or later). "
+            "The weight files come back byte for byte, each with the SHA-256 of the original file, and a file whose hash differs is refused; "
+            f"`binade unpack {repo} --check` verifies the pack that way without writing it.",
+        ] if whole else [
+            f"To get the original BF16 checkpoint back, bit for bit: `binade unpack {repo} --out {repo.split('/')[-1]}-bf16`.",
+        ]),
         "",
         "## Requirements and limits",
         "",
@@ -251,7 +279,9 @@ def card(base: str, orig: str, repo: str, name: str, model: str, meta: dict, pac
         "}",
         "```",
         "",
-        f"Packed by Binade format {meta['binade']['version']} at commit `{meta['git'][:7]}` of the development repository.",
+        f"Packed by Binade format {meta['binade']['version']} at commit `{meta['git'][:7]}` of the development repository."
+        + (f" The results above were measured on the pack built at commit `{rp['was']['git'][:7]}`. This build holds the same tensors, byte for byte, "
+           "and adds each source file's header and SHA-256, which is what lets the files come back byte for byte ([repack.json](repack.json))." if rp else ""),
         "",
     ]
     return "\n".join(out)
@@ -382,11 +412,12 @@ def main():
     for f in sorted(args.packed.iterdir()):
         if f.name in ("README.md", "binade_pack.json") or not f.is_file():
             continue
-        if f.name == "config.json":  # packs before binade 0.1.1 carry the marker here too; the Hub reads it as a quantization
+        if f.name == "config.json":
             config = json.loads(f.read_text())
-            config.pop("quantization_config", None)
-            (stage / f.name).write_text(json.dumps(config, indent=2) + "\n")
-            continue
+            if (config.get("quantization_config") or {}).get("quant_method") == "binade":  # packs before binade 0.1.1 carry the marker here too; the Hub reads it as a quantization
+                config.pop("quantization_config")
+                (stage / f.name).write_text(json.dumps(config, indent=2) + "\n")
+                continue  # every other config.json is staged as it is: the source's file, byte for byte
         try:
             os.link(f, stage / f.name)
         except OSError:
@@ -395,6 +426,8 @@ def main():
     if "path" in meta["source"]:
         meta["source"] = dict(meta["source"], path=st.display_path(meta["source"]["path"]))
     (stage / "binade_pack.json").write_text(json.dumps(meta, indent=1) + "\n")
+    if not stream and repacked(model, meta):  # the card links it
+        shutil.copyfile(roundtrip(model).parent / "repack.json", stage / "repack.json")
     from huggingface_hub import model_info
 
     licensed = license_files(orig, (model_info(orig).card_data or {}).get("license"), stage)

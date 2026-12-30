@@ -1,0 +1,32 @@
+{
+ "packed": "Binade/gemma-4-26B-A4B-it",
+ "mode": "check",
+ "decoder": "numpy",
+ "gpus": [],
+ "jobs": null,
+ "stream": true,
+ "runs": 1,
+ "complete": true,
+ "files": 2,
+ "bytes": 51612009916,
+ "seconds": 2435.219030597,
+ "all_match_source_sha256": true,
+ "results": [
+  {
+   "file": "model-00001-of-00002.safetensors",
+   "bytes": 49907246508,
+   "sha256": "1127684971bbca40465435a5cad69d67ad603bf5e61c6dfd5561fae4a3bcfdb3",
+   "exact": true,
+   "seconds": 2434.2489330850003,
+   "gpu": null
+  },
+  {
+   "file": "model-00002-of-00002.safetensors",
+   "bytes": 1704763408,
+   "sha256": "aab47033e1e8a492ef8e581efae1cf36478d0433567e7729b3c1728bc8970db7",
+   "exact": true,
+   "seconds": 94.2006486829996,
+   "gpu": null
+  }
+ ]
+}

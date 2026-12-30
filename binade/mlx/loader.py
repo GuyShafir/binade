@@ -17,6 +17,7 @@ Google's checkpoints still ship). A model parameter missing from the checkpoint 
 an error.
 """
 
+import importlib
 import json
 import re
 from pathlib import Path
@@ -24,25 +25,34 @@ from pathlib import Path
 import mlx.core as mx
 import mlx.nn as nn
 from mlx.utils import tree_flatten, tree_unflatten
+from mlx_lm.models.switch_layers import SwitchLinear
 from mlx_lm.utils import _get_classes, load_model, load_tokenizer
 
 from .. import st
 from ..classify import classify
 from ..pack import PARTS, pack_meta
-from .moe import BinadeSwitchGLU
-from .slow_linear import BinadeEmbedding, BinadeLinear
+from .moe import BinadeSwitchGLU, BinadeSwitchLinear
+from .slow_linear import BinadeDense, BinadeEmbedding, BinadeLinear
 
 DTYPES = {"U8": "uint8", "U32": "uint32", "BF16": "bfloat16"}
 MODEL_TYPE_ALIASES = {"gemma4_unified": "gemma4"}
+OWN_MODELS = {"ergo": "binade.mlx.ergo"}  # model definitions mlx-lm does not have
 # Gemma 4 experts: sanitize leaves packed parts of experts.gate_up_proj / .down_proj unsplit;
 # they load into the BinadeSwitchGLU that replaces experts.switch_glu
 _EXPERT = re.compile(r"\.experts\.(gate_up_proj|down_proj)\.(raw|table|meta|idx|esc|bits|roff)$")
 
 
-def packed_specs(path: Path) -> dict:
+def packed_specs(path: Path, raws: dict | None = None, present_only: bool = False) -> dict:
     """HF weight name -> {part: (shape, mlx dtype name)} for every packed weight (format 1
-    or 2, told apart by their parts)."""
-    infos = {t.name: t for t in st.list_tensors(path)}
+    or 2, told apart by their parts). raws, when given, receives where each weight's raw bytes
+    are on file (name -> st.TensorInfo). present_only: the directory may lack some of the files
+    its index names (a partial load); the weights of the files it has are listed."""
+    files = [f for f in st.shard_files(path) if not present_only or f.exists()]
+    return specs_from({t.name: t for f in files for t in st.file_tensors(f)}, raws)
+
+
+def specs_from(infos: dict, raws: dict | None = None) -> dict:
+    """packed_specs from the tensors themselves (name -> st.TensorInfo)."""
     out = {}
     for n in infos:
         if not n.endswith(".raw"):
@@ -51,6 +61,8 @@ def packed_specs(path: Path) -> dict:
         parts = PARTS["1"] if f"{name}.idx" in infos else PARTS["2"] if f"{name}.bits" in infos else None
         if parts:
             out[name] = {p: (list(infos[f"{name}.{p}"].shape), DTYPES[infos[f"{name}.{p}"].dtype]) for p in parts}
+            if raws is not None:
+                raws[name] = infos[n]
     return out
 
 
@@ -87,8 +99,10 @@ def _set(root, path: str, module) -> None:
         setattr(parent, leaf, module)
 
 
-def swap_modules(model: nn.Module, specs: dict, sanitize=lambda w: w) -> list[str]:
-    """Replace the modules behind packed weights; returns packed names with no module."""
+def swap_modules(model: nn.Module, specs: dict, sanitize=lambda w: w, raws: dict | None = None) -> list[str]:
+    """Replace the modules behind packed weights; returns packed names with no module. raws:
+    where each weight's raw bytes are on file (packed_specs), kept on the modules whose
+    transcode reads them from there."""
     unused = []
     experts = {}
     for name, path in _module_paths(sanitize, specs).items():
@@ -101,35 +115,53 @@ def swap_modules(model: nn.Module, specs: dict, sanitize=lambda w: w) -> list[st
         except (AttributeError, IndexError, KeyError):
             unused.append(name)
             continue
+        transposed = getattr(old, "stored_transposed", False)  # the checkpoint holds [.., in, out]
         if isinstance(old, nn.Embedding):
             new = BinadeEmbedding(specs[name], gather_only=classify(name, tuple(specs[name]["raw"][0]), "BF16").cls == "ple")
+        elif getattr(old, "packed_as", None) == "dense":
+            new = BinadeDense(specs[name], old)
+        elif isinstance(old, SwitchLinear):
+            new = BinadeSwitchLinear(specs[name], transposed)
         elif isinstance(old, nn.Linear):
-            new = BinadeLinear(specs[name], bias="bias" in old)
+            new = BinadeLinear(specs[name], bias="bias" in old, transposed=transposed)
         else:
             raise TypeError(f"{path}: cannot pack a {type(old).__name__}")
+        lost = sorted(set(old.parameters()) - set(new.parameters()))
+        if lost:  # sanitize would drop the tensor as one without a parameter, and the model would compute without it
+            raise TypeError(f"{path}: a packed {type(old).__name__} has no place for its {', '.join(lost)}")
+        if transposed and raws and name in raws:
+            new._raw_file = raws[name]
         _set(model, path, new)
     for path, parts in experts.items():
         old = _get(model, path)
         if set(parts) != {"gate_up_proj", "down_proj"} or type(old).__name__ != "SwitchGLU":
             raise TypeError(f"{path}: cannot pack experts {sorted(parts)} into a {type(old).__name__}")
+        lost = sorted(k for k, _ in tree_flatten(old.parameters()) if k not in ("gate_proj.weight", "up_proj.weight", "down_proj.weight"))
+        if lost:
+            raise TypeError(f"{path}: packed experts have no place for the SwitchGLU's {', '.join(lost)}")
         _set(model, path, BinadeSwitchGLU(parts["gate_up_proj"], parts["down_proj"], old.activation))
     return unused
 
 
-def model_classes(specs: dict | None = None, dropped: list | None = None):
+def model_classes(specs: dict | None = None, dropped: list | None = None, raws: dict | None = None):
     """get_model_classes for mlx_lm.load_model: swaps packed modules (if specs) and drops
-    checkpoint tensors the model has no parameter for (appended to `dropped`)."""
+    checkpoint tensors the model has no parameter for (appended to `dropped`). The model keeps
+    the names of the parameters its files gave it (`_loaded`), which a partial load checks."""
 
     def classes(config):
         model_type = MODEL_TYPE_ALIASES.get(config["model_type"], config["model_type"])
-        model_class, args_class = _get_classes({**config, "model_type": model_type})
+        if model_type in OWN_MODELS:
+            own = importlib.import_module(OWN_MODELS[model_type])
+            model_class, args_class = own.Model, own.ModelArgs
+        else:
+            model_class, args_class = _get_classes({**config, "model_type": model_type})
         base_sanitize = getattr(model_class, "sanitize", None)
 
         class Wrapped(model_class):
             def __init__(self, args):
                 super().__init__(args)
                 if specs:
-                    swap_modules(self, specs, (lambda w: base_sanitize(self, w)) if base_sanitize else (lambda w: w))
+                    swap_modules(self, specs, (lambda w: base_sanitize(self, w)) if base_sanitize else (lambda w: w), raws)
 
             def sanitize(self, weights):
                 w = base_sanitize(self, weights) if base_sanitize else weights
@@ -137,6 +169,7 @@ def model_classes(specs: dict | None = None, dropped: list | None = None):
                 params = {k for k, _ in tree_flatten(self.parameters())}
                 if dropped is not None:
                     dropped.extend(sorted(k for k in w if k not in params))
+                self._loaded = {k for k in w if k in params}
                 return {k: v for k, v in w.items() if k in params}
 
         return Wrapped, args_class
@@ -144,14 +177,35 @@ def model_classes(specs: dict | None = None, dropped: list | None = None):
     return classes
 
 
-def load_packed_model(path, lazy: bool = True):
-    """(model, config) for a Binade-packed model directory."""
+MX_DTYPE = {"BOOL": "bool_", "U8": "uint8", "I8": "int8", "U16": "uint16", "I16": "int16", "F16": "float16", "BF16": "bfloat16", "U32": "uint32", "I32": "int32",
+            "F32": "float32", "U64": "uint64", "I64": "int64"}
+
+
+def skeleton(config: dict, tensors: list, reference: bool = False) -> nn.Module:
+    """The model as load_packed_model builds it (or, with reference, as mlx-lm builds the stock
+    BF16 one), from its tensors' names, dtypes and shapes alone (st.TensorInfo): the same
+    classes, the same swapped modules, the same sanitize, and every array a placeholder that is
+    never evaluated. For asking what a model holds once loaded while its weights are elsewhere
+    (binade.mlx.plan)."""
+    weights = {t.name: mx.zeros(t.shape, dtype=getattr(mx, MX_DTYPE[t.dtype])) for t in tensors}
+    specs = None if reference else specs_from({t.name: t for t in tensors})
+    model_class, args_class = model_classes(specs, [])(config)
+    model = model_class(args_class.from_dict(config))
+    model.load_weights(list(model.sanitize(weights).items()), strict=False)
+    return model
+
+
+def load_packed_model(path, lazy: bool = True, strict: bool = True):
+    """(model, config) for a Binade-packed model directory. strict=False loads a directory that
+    holds only some of the model's files (a pipeline stage given the shards of its layers): the
+    parameters of the other files keep their lazy placeholders, and the caller checks
+    model._loaded for the ones it runs."""
     path = Path(path)
     q = pack_meta(path) or {}
     if str(q.get("version")) not in PARTS:
         raise ValueError(f"{path}: not a Binade model ({q})")
-    dropped = []
-    model, config = load_model(path, lazy=lazy, strict=True, get_model_classes=model_classes(packed_specs(path), dropped))
+    dropped, raws = [], {}
+    model, config = load_model(path, lazy=lazy, strict=strict, get_model_classes=model_classes(packed_specs(path, raws, present_only=not strict), dropped, raws))
     config["binade_dropped"] = dropped
     return model, config
 

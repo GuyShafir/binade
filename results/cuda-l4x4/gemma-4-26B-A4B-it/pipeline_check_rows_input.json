@@ -1,0 +1,213 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--google--gemma-4-26B-A4B-it/snapshots/4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+  "repo_id": "google/gemma-4-26B-A4B-it",
+  "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
+ },
+ "packed": {
+  "path": "~/.cache/huggingface/hub/models--Binade--gemma-4-26B-A4B-it/snapshots/75afdfce7eca62aaaa342e4ea02d58ea4d8d138b",
+  "repo_id": "Binade/gemma-4-26B-A4B-it",
+  "revision": "75afdfce7eca62aaaa342e4ea02d58ea4d8d138b"
+ },
+ "git": {
+  "commit": "3748648aed1224e296ae130d2d3477bdfb4314ac",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "dataset": {
+  "repo": "Salesforce/wikitext",
+  "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet"
+ },
+ "args": {
+  "original": "google/gemma-4-26B-A4B-it",
+  "packed": "Binade/gemma-4-26B-A4B-it",
+  "stages": "2",
+  "gpus": "None",
+  "bf16": "stages",
+  "bf16_stages": "3",
+  "no_one": "True",
+  "windows": "8",
+  "window_tokens": "512",
+  "prompts": "8",
+  "prompt_tokens": "48",
+  "gen_tokens": "64",
+  "out": "results/cuda-l4x4/gemma-4-26B-A4B-it",
+  "name": "pipeline_check_rows_input"
+ },
+ "reference": "bf16_stages",
+ "variants": {
+  "bf16_stages": {
+   "stages": 3,
+   "bounds": [
+    [
+     0,
+     10
+    ],
+    [
+     10,
+     20
+    ],
+    [
+     20,
+     30
+    ]
+   ],
+   "gpus": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "positions": 4088,
+   "positions_bit_identical": 4088,
+   "argmax_agreement": 1.0,
+   "generations": 8,
+   "generations_identical": 8,
+   "load_s": 2.1831284550007695,
+   "windows_s": 43.03000835799867,
+   "gen_s": 26.62140874800025,
+   "first_token_s": 0.26149817799978337,
+   "decode_tok_s": 20.784017440818236,
+   "first_prompt": {
+    "first_token_s": 0.5604766659998859,
+    "decode_tok_s": 20.856379922824324
+   },
+   "first_token_s_per_prompt": [
+    0.5604766659998859,
+    0.2604003050000756,
+    0.25836306900055206,
+    0.2530471509999188,
+    0.251623883999855,
+    0.26345282299917017,
+    0.2625960509994911,
+    0.26479774299878045
+   ],
+   "decode_s_per_prompt": [
+    3.020658437999373,
+    3.020071121000001,
+    3.0321082009995735,
+    3.053225654999551,
+    3.034472833000109,
+    3.0186453170008463,
+    3.037175321000177,
+    3.0302423699995416
+   ],
+   "loaded_gb": [
+    4e-08,
+    7.2e-08,
+    7.2e-08
+   ],
+   "peak_gb": [
+    18.807912832,
+    17.363239296,
+    18.480536568
+   ],
+   "nvidia_smi": [
+    [
+     "0",
+     "NVIDIA L4",
+     "19229"
+    ],
+    [
+     "1",
+     "NVIDIA L4",
+     "17801"
+    ],
+    [
+     "2",
+     "NVIDIA L4",
+     "19495"
+    ],
+    [
+     "3",
+     "NVIDIA L4",
+     "386"
+    ]
+   ]
+  },
+  "binade_stages": {
+   "stages": 2,
+   "bounds": [
+    [
+     0,
+     15
+    ],
+    [
+     15,
+     30
+    ]
+   ],
+   "gpus": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "positions": 4088,
+   "positions_bit_identical": 4088,
+   "argmax_agreement": 1.0,
+   "generations": 8,
+   "generations_identical": 8,
+   "load_s": 58.60130996299995,
+   "windows_s": 62.12476657700063,
+   "gen_s": 106.71113318800053,
+   "first_token_s": 0.26080882100086455,
+   "decode_tok_s": 22.15950303178746,
+   "first_prompt": {
+    "first_token_s": 82.15089316200101,
+    "decode_tok_s": 22.304422073902263
+   },
+   "first_token_s_per_prompt": [
+    82.15089316200101,
+    0.2601709110003867,
+    0.25415605200032587,
+    0.2543726029998652,
+    0.25167715400129964,
+    0.2614467310013424,
+    0.26250178500049515,
+    0.2634808319999138
+   ],
+   "decode_s_per_prompt": [
+    2.824552001000484,
+    2.83838563000063,
+    2.8387311619990214,
+    2.8397440709995863,
+    2.8463040239985276,
+    2.851882824999848,
+    2.858863191999262,
+    2.853923508000662
+   ],
+   "loaded_gb": [
+    19.776824904,
+    19.798853992
+   ],
+   "peak_gb": [
+    20.398188104,
+    21.660218624
+   ],
+   "nvidia_smi": [
+    [
+     "0",
+     "NVIDIA L4",
+     "20395"
+    ],
+    [
+     "1",
+     "NVIDIA L4",
+     "22169"
+    ],
+    [
+     "2",
+     "NVIDIA L4",
+     "490"
+    ],
+    [
+     "3",
+     "NVIDIA L4",
+     "386"
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,90 @@
+{
+ "source": {
+  "repo_id": "Qwen/Qwen3.5-4B",
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+ },
+ "was": {
+  "pack": "Binade/Qwen3.5-4B",
+  "hub_revision": "98d66f26c712b82635a9a5794f80548d70e00153",
+  "git": "d0315fd9775debc3e115513816d63749fea91fc6",
+  "output_bytes": 6270982000,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed",
+   "ple",
+   "mm"
+  ]
+ },
+ "now": {
+  "pack": "~/work/packs/Qwen3.5-4B",
+  "git": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "output_bytes": 6270993856,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed",
+   "ple",
+   "mm"
+  ]
+ },
+ "git": {
+  "commit": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "dirty": false
+ },
+ "decoder": "numpy",
+ "tensors": 1966,
+ "tensor_bytes": 6270542744,
+ "identical_tensors": true,
+ "restored_equal_pack": 2,
+ "restored_equal_hub": 2,
+ "compare_seconds": 21.557773807000103,
+ "check_seconds": 253.71645371099999,
+ "files": [
+  {
+   "file": "model.safetensors-00001-of-00002.safetensors",
+   "tensors": 435,
+   "tensor_bytes": 3574651252,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 5329398688,
+   "restored_sha256": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61",
+   "pack_sha256": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61",
+   "hub_sha256": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61"
+  },
+  {
+   "file": "model.safetensors-00002-of-00002.safetensors",
+   "tensors": 1531,
+   "tensor_bytes": 2695891492,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 3990429408,
+   "restored_sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+   "pack_sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+   "hub_sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188"
+  }
+ ],
+ "all_equal": true
+}

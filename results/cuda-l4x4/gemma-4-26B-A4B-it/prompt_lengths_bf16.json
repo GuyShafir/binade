@@ -1,0 +1,68 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--google--gemma-4-26B-A4B-it/snapshots/4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+  "repo_id": "google/gemma-4-26B-A4B-it",
+  "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
+ },
+ "git": {
+  "commit": "3748648aed1224e296ae130d2d3477bdfb4314ac",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "variant": "BF16, 3 stages",
+ "stages": 3,
+ "load_s": 54.86553101800018,
+ "runs": [
+  {
+   "tokens": 48,
+   "seconds": 0.2914026840007864,
+   "first_time": true
+  },
+  {
+   "tokens": 48,
+   "seconds": 0.15726972599986766,
+   "first_time": false
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.1604616429995076,
+   "first_time": true
+  },
+  {
+   "tokens": 50,
+   "seconds": 0.15193500500026857,
+   "first_time": true
+  },
+  {
+   "tokens": 64,
+   "seconds": 0.17342674499923305,
+   "first_time": true
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.25126481000006606,
+   "first_time": true
+  },
+  {
+   "tokens": 200,
+   "seconds": 0.24428807199910807,
+   "first_time": true
+  },
+  {
+   "tokens": 400,
+   "seconds": 0.3085716109999339,
+   "first_time": true
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.16149039899937634,
+   "first_time": false
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.19318900600046618,
+   "first_time": false
+  }
+ ]
+}

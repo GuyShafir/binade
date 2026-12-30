@@ -1,0 +1,33 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Binade--Qwen3.5-9B/snapshots/79983abd2b0f70aba66d9f03cf7933324ba844ee",
+  "repo_id": "Binade/Qwen3.5-9B",
+  "revision": "79983abd2b0f70aba66d9f03cf7933324ba844ee"
+ },
+ "git": {
+  "commit": "a2fe95b71887cf2d74da0b358003a6b70d9ccf68",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "variant": "Binade",
+ "attention": "cuDNN's attention (MLX's default on CUDA)",
+ "runs": 8,
+ "windows": 2,
+ "window_tokens": 256,
+ "steps": 32,
+ "prompt_passes": 2,
+ "prompt_passes_differing": 0,
+ "step_passes": 64,
+ "step_passes_differing": 0,
+ "by_window": [
+  {
+   "window": 0,
+   "differing": []
+  },
+  {
+   "window": 1,
+   "differing": []
+  }
+ ]
+}

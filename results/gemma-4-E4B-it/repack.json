@@ -1,0 +1,72 @@
+{
+ "source": {
+  "repo_id": "google/gemma-4-E4B-it",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2"
+ },
+ "was": {
+  "pack": "Binade/gemma-4-E4B-it",
+  "hub_revision": "1ee827545dd594618f4920dba7cff258d76401ff",
+  "git": "d0315fd9775debc3e115513816d63749fea91fc6",
+  "output_bytes": 10699914548,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed",
+   "ple",
+   "mm"
+  ]
+ },
+ "now": {
+  "pack": "~/work/packs/gemma-4-E4B-it",
+  "git": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "output_bytes": 10699943892,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed",
+   "ple",
+   "mm"
+  ]
+ },
+ "git": {
+  "commit": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "dirty": false
+ },
+ "decoder": "numpy",
+ "tensors": 4654,
+ "tensor_bytes": 10698849636,
+ "identical_tensors": true,
+ "restored_equal_pack": 1,
+ "restored_equal_hub": 1,
+ "compare_seconds": 31.09188212900017,
+ "check_seconds": 710.8094300209998,
+ "files": [
+  {
+   "file": "model.safetensors",
+   "tensors": 4654,
+   "tensor_bytes": 10698849636,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 15992595884,
+   "restored_sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503",
+   "pack_sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503",
+   "hub_sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503"
+  }
+ ],
+ "all_equal": true
+}

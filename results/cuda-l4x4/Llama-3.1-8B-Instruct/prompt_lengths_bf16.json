@@ -1,0 +1,68 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots/4699cc75b550f9c6f3173fb80f4703b62d946aa5",
+  "repo_id": "unsloth/Llama-3.1-8B-Instruct",
+  "revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5"
+ },
+ "git": {
+  "commit": "3748648aed1224e296ae130d2d3477bdfb4314ac",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "device": "NVIDIA L4",
+ "variant": "BF16, one process",
+ "stages": null,
+ "load_s": 1.974973749000128,
+ "runs": [
+  {
+   "tokens": 48,
+   "seconds": 15.666046100999665,
+   "first_time": true
+  },
+  {
+   "tokens": 48,
+   "seconds": 0.07312894300048356,
+   "first_time": false
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.12238797800091561,
+   "first_time": true
+  },
+  {
+   "tokens": 50,
+   "seconds": 0.12146263000067847,
+   "first_time": true
+  },
+  {
+   "tokens": 64,
+   "seconds": 0.12059003300055338,
+   "first_time": true
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.1399228040008893,
+   "first_time": true
+  },
+  {
+   "tokens": 200,
+   "seconds": 0.13970331599921337,
+   "first_time": true
+  },
+  {
+   "tokens": 400,
+   "seconds": 0.20710316100121418,
+   "first_time": true
+  },
+  {
+   "tokens": 49,
+   "seconds": 0.07340005399964866,
+   "first_time": false
+  },
+  {
+   "tokens": 100,
+   "seconds": 0.0761385709993192,
+   "first_time": false
+  }
+ ]
+}

@@ -130,20 +130,39 @@ def _placeholders(spec: dict) -> dict:
 
 
 class BinadeLinear(nn.Module):
-    """Drop-in for nn.Linear: y = x W^T (+ b), W decoded per call."""
+    """Drop-in for nn.Linear: y = x W^T (+ b), W decoded per call. transposed: the checkpoint
+    stores the matrix as [in, out] (Amazon Ergo's shared experts)."""
 
-    def __init__(self, spec: dict, bias: bool = False):
+    def __init__(self, spec: dict, bias: bool = False, transposed: bool = False):
         super().__init__()
         self.weight = _placeholders(spec)
+        self.transposed = transposed
         if bias:
-            self.bias = mx.zeros((spec["raw"][0][0],), dtype=mx.bfloat16)
+            self.bias = mx.zeros((spec["raw"][0][1 if transposed else 0],), dtype=mx.bfloat16)
         self._plan = None
 
     def __call__(self, x: mx.array) -> mx.array:
         w = dense(self)
+        w = mx.contiguous(w.T) if self.transposed else w
         y = mx.addmm(self["bias"], x, w.T) if "bias" in self else x @ w.T
         mx.eval(y)
         return y
+
+
+class BinadeDense(nn.Module):
+    """File arrays of a weight whose module computes with it whole (a module with
+    packed_as = "dense": Ergo's head, which sums in float32). The R4 runtime decodes it once at
+    load and hands it to the module (r4.convert, module.with_weight)."""
+
+    def __init__(self, spec: dict, module: nn.Module):
+        super().__init__()
+        self.weight = _placeholders(spec)
+        self.transposed = False
+        self._plan = None
+        self._module = module
+
+    def __call__(self, x: mx.array) -> mx.array:
+        raise RuntimeError("this packed weight runs on the R4 runtime (binade.mlx.r4.load)")
 
 
 class BinadeEmbedding(nn.Module):

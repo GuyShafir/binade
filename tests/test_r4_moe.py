@@ -486,8 +486,10 @@ def test_r4_linear_bias_matches_addmm(N, K, monkeypatch):
             mx.eval(ref, got)
             assert got.shape == ref.shape and got.dtype == ref.dtype
             assert np.array_equal(_bits(got), _bits(ref)), (N, K, shape)
-            if M >= 2:
-                # Confirm the stress rows actually catch naive (x @ W.T) + bias rounding
+            if M >= 2 and not r4.CUDA:
+                # Confirm the stress rows actually catch naive (x @ W.T) + bias rounding. On Metal only:
+                # MLX's CUDA addmm gives the bits of the product followed by the add for some shapes
+                # (512 x 2048 at 2 rows, 4099 x 1536 at 40, 48 x 2816 at 16 on an RTX PRO 6000)
                 naive = (x @ W.T) + bias
                 mx.eval(naive)
                 assert not np.array_equal(_bits(naive), _bits(ref)), (N, K, shape)

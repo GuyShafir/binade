@@ -1,0 +1,95 @@
+{
+ "source": {
+  "path": "~/.cache/huggingface/hub/models--Binade--Qwen3.5-9B/snapshots/79983abd2b0f70aba66d9f03cf7933324ba844ee",
+  "repo_id": "Binade/Qwen3.5-9B",
+  "revision": "79983abd2b0f70aba66d9f03cf7933324ba844ee"
+ },
+ "git": {
+  "commit": "3450b5bdccf15e5597badaa66332cf0b19a7c90b",
+  "dirty": false
+ },
+ "mlx": "0.32.2",
+ "mlx_lm": "0.31.3",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "variant": "Binade",
+ "attention": "cuDNN's attention (MLX's default on CUDA)",
+ "window_tokens": 256,
+ "steps": 32,
+ "logit_spread": 2.1881515979766846,
+ "caches": [
+  {
+   "cache": "the one-at-a-time cache, a second run",
+   "passes": 33,
+   "passes_differing": 0,
+   "top_tokens_differing": 0,
+   "first_differing": null,
+   "largest_logit_difference": 0.0
+  },
+  {
+   "cache": "the batch generator's cache",
+   "passes": 33,
+   "passes_differing": 0,
+   "top_tokens_differing": 0,
+   "first_differing": null,
+   "largest_logit_difference": 0.0
+  },
+  {
+   "cache": "the batch generator's cache with the one-at-a-time masks",
+   "passes": 33,
+   "passes_differing": 0,
+   "top_tokens_differing": 0,
+   "first_differing": null,
+   "largest_logit_difference": 0.0
+  }
+ ],
+ "one_query_attention": [
+  {
+   "dtype": "bfloat16",
+   "keys": 7,
+   "values": 256,
+   "values_differing": 123,
+   "error_no_mask": 0.002124195720750531,
+   "error_mask": 0.002808098288007501
+  },
+  {
+   "dtype": "bfloat16",
+   "keys": 300,
+   "values": 256,
+   "values_differing": 140,
+   "error_no_mask": 0.0020201669586980553,
+   "error_mask": 0.003455353079327617
+  },
+  {
+   "dtype": "bfloat16",
+   "keys": 4000,
+   "values": 256,
+   "values_differing": 187,
+   "error_no_mask": 0.0023183539270256203,
+   "error_mask": 0.006914166198160566
+  },
+  {
+   "dtype": "float32",
+   "keys": 7,
+   "values": 256,
+   "values_differing": 216,
+   "error_no_mask": 9.710800267738487e-08,
+   "error_mask": 1.0868298422062424e-07
+  },
+  {
+   "dtype": "float32",
+   "keys": 300,
+   "values": 256,
+   "values_differing": 221,
+   "error_no_mask": 1.1648080347515586e-07,
+   "error_mask": 1.6670296314407e-07
+  },
+  {
+   "dtype": "float32",
+   "keys": 4000,
+   "values": 256,
+   "values_differing": 233,
+   "error_no_mask": 1.2745304820183494e-07,
+   "error_mask": 2.1121232877779772e-07
+  }
+ ]
+}

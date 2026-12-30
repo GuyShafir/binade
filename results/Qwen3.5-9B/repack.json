@@ -1,0 +1,122 @@
+{
+ "source": {
+  "repo_id": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+ },
+ "was": {
+  "pack": "Binade/Qwen3.5-9B",
+  "hub_revision": "9209017e4470cbb07b59151eeec67de3efb72c80",
+  "git": "20966381c7a234974208c5ce9720e9a970a2b429",
+  "output_bytes": 13265457736,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed"
+  ]
+ },
+ "now": {
+  "pack": "~/work/packs/Qwen3.5-9B",
+  "git": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "output_bytes": 13265470952,
+  "binade": {
+   "quant_method": "binade",
+   "version": "2",
+   "tile": 128
+  },
+  "classes": [
+   "linear",
+   "embed"
+  ]
+ },
+ "git": {
+  "commit": "c974a8ac898f09c03df4bb3368d9b8767ebc643e",
+  "dirty": false
+ },
+ "decoder": "numpy",
+ "tensors": 1611,
+ "tensor_bytes": 13265087408,
+ "identical_tensors": true,
+ "restored_equal_pack": 4,
+ "restored_equal_hub": 4,
+ "compare_seconds": 37.05060330000015,
+ "check_seconds": 252.64379688200006,
+ "files": [
+  {
+   "file": "model.safetensors-00001-of-00004.safetensors",
+   "tensors": 70,
+   "tensor_bytes": 3536481744,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 5276436216,
+   "restored_sha256": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e",
+   "pack_sha256": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e",
+   "hub_sha256": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e"
+  },
+  {
+   "file": "model.safetensors-00002-of-00004.safetensors",
+   "tensors": 265,
+   "tensor_bytes": 3572531372,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 5335161512,
+   "restored_sha256": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330",
+   "pack_sha256": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330",
+   "hub_sha256": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330"
+  },
+  {
+   "file": "model.safetensors-00003-of-00004.safetensors",
+   "tensors": 311,
+   "tensor_bytes": 3619520016,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 5368717440,
+   "restored_sha256": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec",
+   "pack_sha256": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec",
+   "hub_sha256": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec"
+  },
+  {
+   "file": "model.safetensors-00004-of-00004.safetensors",
+   "tensors": 965,
+   "tensor_bytes": 2536554276,
+   "only_in_old": [],
+   "only_in_new": [],
+   "different": [],
+   "metadata_added": [
+    "binade_source_header",
+    "binade_source_sha256"
+   ],
+   "metadata_removed": [],
+   "metadata_changed": [],
+   "restored_bytes": 3325995712,
+   "restored_sha256": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6",
+   "pack_sha256": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6",
+   "hub_sha256": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6"
+  }
+ ],
+ "all_equal": true
+}

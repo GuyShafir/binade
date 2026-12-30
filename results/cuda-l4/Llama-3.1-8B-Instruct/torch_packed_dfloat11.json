@@ -1,0 +1,230 @@
+{
+ "reference": "bf16",
+ "device": "NVIDIA L4",
+ "prompt_tokens": 64,
+ "steps": 48,
+ "runs": [
+  {
+   "mode": "bf16",
+   "label": "PyTorch BF16 (stock)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "4.57.6",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 3.8622362549999707,
+   "load_peak_bytes": 16060523008,
+   "held_bytes": 16060523008,
+   "decode": null
+  },
+  {
+   "mode": "converted",
+   "label": "Binade, packed weights rebuilt per product (stock load, then convert)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "4.57.6",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 12.66760029000011,
+   "load_peak_bytes": 17274533888,
+   "held_bytes": 13169228288,
+   "decode": {
+    "weights": 225,
+    "bf16_bytes": 15009316864,
+    "seconds": 0.12166056299997763,
+    "bf16_gb_per_s": 123.37043733722291,
+    "packed_bytes": 12116682786,
+    "packed_as_bf16_bytes": 16059990016
+   }
+  },
+  {
+   "mode": "df11",
+   "label": "DFloat11",
+   "model": "DFloat11/Llama-3.1-8B-Instruct-DF11",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "4.57.6",
+   "device": "NVIDIA L4",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 8.700288038000053,
+   "load_peak_bytes": 10909209600,
+   "held_bytes": 10909209600,
+   "decode": null
+  }
+ ],
+ "table": [
+  {
+   "mode": "bf16",
+   "batch": 1,
+   "tokens_per_s": 15.868274659211783,
+   "against_reference": 1.0,
+   "step_ms": 63.01882350010146,
+   "prompt_s": 0.07508634000009806,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.094373376,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 8,
+   "tokens_per_s": 119.44052772804812,
+   "against_reference": 1.0,
+   "step_ms": 66.9789405001211,
+   "prompt_s": 0.1740225040000496,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.2724736,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 32,
+   "tokens_per_s": 420.75379119878227,
+   "against_reference": 1.0,
+   "step_ms": 76.05397899999389,
+   "prompt_s": 0.6136443349998899,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.880669184,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 128,
+   "tokens_per_s": 1364.5151918579802,
+   "against_reference": 1.0,
+   "step_ms": 93.80621099990094,
+   "prompt_s": 2.598964770000066,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 19.311354368,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 1,
+   "tokens_per_s": 5.878393497367622,
+   "against_reference": 0.3704494422747543,
+   "step_ms": 170.11450500001501,
+   "prompt_s": 0.18804647499996463,
+   "prompt_against_reference": 0.3992967164107287,
+   "peak_gb": 13.203078656,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 8,
+   "tokens_per_s": 44.43262166435591,
+   "against_reference": 0.37200624034016083,
+   "step_ms": 180.0478950000297,
+   "prompt_s": 0.27878897000005054,
+   "prompt_against_reference": 0.6242087124179198,
+   "peak_gb": 13.380392448,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 32,
+   "tokens_per_s": 171.14858639993935,
+   "against_reference": 0.40676659362311335,
+   "step_ms": 186.97203799990803,
+   "prompt_s": 0.7502148910000415,
+   "prompt_against_reference": 0.8179580842255716,
+   "peak_gb": 13.988325888,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 128,
+   "tokens_per_s": 606.7968888659633,
+   "against_reference": 0.4446977889925312,
+   "step_ms": 210.94373150003776,
+   "prompt_s": 2.733496020999837,
+   "prompt_against_reference": 0.9507841789538939,
+   "peak_gb": 16.420059648,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "df11",
+   "batch": 1,
+   "tokens_per_s": 4.974864224885004,
+   "against_reference": 0.3135100905249971,
+   "step_ms": 201.01051100004952,
+   "prompt_s": 0.21650284499992267,
+   "prompt_against_reference": 0.34681456495467705,
+   "peak_gb": 11.994093568,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "df11",
+   "batch": 8,
+   "tokens_per_s": 38.85065353258173,
+   "against_reference": 0.3252719514187014,
+   "step_ms": 205.91674199999943,
+   "prompt_s": 0.3257948429998123,
+   "prompt_against_reference": 0.5341475095115298,
+   "peak_gb": 12.171833344,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "df11",
+   "batch": 32,
+   "tokens_per_s": 150.40508825674377,
+   "against_reference": 0.35746579449283183,
+   "step_ms": 212.75875950004774,
+   "prompt_s": 0.7825755149999623,
+   "prompt_against_reference": 0.7841343400578019,
+   "peak_gb": 12.780066304,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "df11",
+   "batch": 128,
+   "tokens_per_s": 558.5405231405513,
+   "against_reference": 0.4093325794196688,
+   "step_ms": 229.16868999993767,
+   "prompt_s": 2.709581387999833,
+   "prompt_against_reference": 0.9591757536829619,
+   "peak_gb": 15.210714112,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  }
+ ]
+}

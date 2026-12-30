@@ -110,6 +110,52 @@ class R4SwitchGLU(nn.Module):
         return y
 
 
+class BinadeSwitchLinear(nn.Module):
+    """File arrays of one stack of expert matrices (an mlx-lm SwitchLinear, [experts, out, in]);
+    runs only after conversion to R4SwitchLinear. transposed: the checkpoint stores the stack as
+    [experts, in, out] (Amazon Ergo)."""
+
+    def __init__(self, spec: dict, transposed: bool = False):
+        super().__init__()
+        self.weight = _placeholders(spec)
+        self.transposed = transposed
+        self._plan = None
+
+    def __call__(self, x, indices, sorted_indices=False):
+        raise RuntimeError("packed experts run on the R4 runtime (binade.mlx.r4.load)")
+
+
+class R4SwitchLinear(nn.Module):
+    """mlx-lm's SwitchLinear over R4 rows: called with the same arguments, it returns the bits
+    mx.gather_mm(x, W.swapaxes(-1, -2), rhs_indices=indices) returns on the BF16 stack. Unsorted
+    slots (a decode step) run the R4 gather kernel, MLX's gemv_gather; slots sorted by expert
+    (prompt processing) run the R4 gather GEMM where it mirrors MLX's (K % 64 == 0), and
+    otherwise the BF16 stack is rebuilt for MLX's own."""
+
+    def __init__(self, r4):
+        """r4: an R4 module (binade.mlx.r4._R4) over [experts * out, in] rows."""
+        super().__init__()
+        self._w = r4
+        self.E, self.n, self.K = r4._a["shape"]
+
+    def __call__(self, x: mx.array, indices: mx.array, sorted_indices: bool = False) -> mx.array:
+        n, G = self.n, indices.size
+        if not sorted_indices:
+            per = G // (x.size // self.K)  # slots per input row: k for the first product, 1 after it
+            return self._w._gather(x, _rows_of(G, per), indices, n, n, shape=(*indices.shape, 1, n))
+        from .cuda_kernels import available as cuda
+
+        if self.K % 64 == 0:
+            if cuda():
+                from .cuda_kernels import r4_gather_mm
+
+                return r4_gather_mm(self._w._a, x, indices, n, n, 0, self.K).reshape(G, 1, n)
+            return self._w._gather_mm(x, indices, n, n).reshape(G, 1, n)
+        y = mx.gather_mm(x, self._w.dense().swapaxes(-1, -2), rhs_indices=indices, sorted_indices=True)
+        mx.eval(y)
+        return y
+
+
 def holders(m: BinadeSwitchGLU):
     """(gate_up, down) objects shaped like packed linear modules, for r4.transcode."""
     return SimpleNamespace(weight=m.gate_up_proj, _plan=None), SimpleNamespace(weight=m.down_proj, _plan=None)

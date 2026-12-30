@@ -1,0 +1,237 @@
+{
+ "reference": "bf16",
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "prompt_tokens": 64,
+ "steps": 48,
+ "runs": [
+  {
+   "mode": "bf16",
+   "label": "PyTorch BF16 (stock)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 2.137637896000001,
+   "load_peak_bytes": 16060523520,
+   "held_bytes": 16060523520,
+   "decode": null
+  },
+  {
+   "mode": "packed",
+   "label": "Binade, packed weights rebuilt per product",
+   "model": "Binade/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 15.625162455000009,
+   "load_peak_bytes": 13501578240,
+   "held_bytes": 13170187264,
+   "decode": {
+    "weights": 225,
+    "bf16_bytes": 15009316864,
+    "seconds": 0.018478840999989643,
+    "bf16_gb_per_s": 812.2434120196398,
+    "packed_bytes": 12116682786,
+    "packed_as_bf16_bytes": 16059990016
+   }
+  },
+  {
+   "mode": "converted",
+   "label": "Binade, packed weights rebuilt per product (stock load, then convert)",
+   "model": "~/models/Llama-3.1-8B-Instruct",
+   "git": {
+    "commit": "7d2282116a2f37f3196c7d19c86cca30aa2481cd",
+    "dirty": false
+   },
+   "torch": "2.15.0+cu132",
+   "cuda": "13.2",
+   "transformers": "5.26.0",
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "prompt_tokens": 64,
+   "steps": 48,
+   "load_s": 3.3686921100000404,
+   "load_peak_bytes": 17274534400,
+   "held_bytes": 13169138688,
+   "decode": {
+    "weights": 225,
+    "bf16_bytes": 15009316864,
+    "seconds": 0.018589732000009462,
+    "bf16_gb_per_s": 807.398238123732,
+    "packed_bytes": 12116682786,
+    "packed_as_bf16_bytes": 16059990016
+   }
+  }
+ ],
+ "table": [
+  {
+   "mode": "bf16",
+   "batch": 1,
+   "tokens_per_s": 80.61785524263269,
+   "against_reference": 1.0,
+   "step_ms": 12.40419999999176,
+   "prompt_s": 0.014617938000014874,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.11940864,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 8,
+   "tokens_per_s": 619.1066368607701,
+   "against_reference": 1.0,
+   "step_ms": 12.921845000022358,
+   "prompt_s": 0.025823219999949742,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.297508864,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 32,
+   "tokens_per_s": 2281.8149898724855,
+   "against_reference": 1.0,
+   "step_ms": 14.023923999985755,
+   "prompt_s": 0.09013961899995593,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 16.905704448,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "bf16",
+   "batch": 128,
+   "tokens_per_s": 7517.409557051969,
+   "against_reference": 1.0,
+   "step_ms": 17.027141999989226,
+   "prompt_s": 0.3475600570000097,
+   "prompt_against_reference": 1.0,
+   "peak_gb": 19.336389632,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 1,
+   "tokens_per_s": 37.57641586904051,
+   "against_reference": 0.46610537772244265,
+   "step_ms": 26.612436999982947,
+   "prompt_s": 0.029979406000052222,
+   "prompt_against_reference": 0.48759932067998313,
+   "peak_gb": 13.229072384,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 8,
+   "tokens_per_s": 297.9841780086955,
+   "against_reference": 0.4813131700859293,
+   "step_ms": 26.847062999991067,
+   "prompt_s": 0.043218129999957,
+   "prompt_against_reference": 0.5975089620947375,
+   "peak_gb": 13.407172608,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 32,
+   "tokens_per_s": 1098.5096605264944,
+   "against_reference": 0.4814192497648034,
+   "step_ms": 29.130376499978183,
+   "prompt_s": 0.10935164999995095,
+   "prompt_against_reference": 0.824309637760348,
+   "peak_gb": 14.015458304,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "packed",
+   "batch": 128,
+   "tokens_per_s": 3839.38422036285,
+   "against_reference": 0.5107323461924701,
+   "step_ms": 33.33867949999103,
+   "prompt_s": 0.37047641800000974,
+   "prompt_against_reference": 0.938143536574575,
+   "peak_gb": 16.446053376,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 1,
+   "tokens_per_s": 37.04156090917132,
+   "against_reference": 0.4594709298292376,
+   "step_ms": 26.99670249998576,
+   "prompt_s": 0.030207506000010653,
+   "prompt_against_reference": 0.48391740781280385,
+   "peak_gb": 13.228384256,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 8,
+   "tokens_per_s": 295.31112743790743,
+   "against_reference": 0.4769955769418112,
+   "step_ms": 27.09007299998234,
+   "prompt_s": 0.04333206999996264,
+   "prompt_against_reference": 0.5959378354177866,
+   "peak_gb": 13.4053376,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 32,
+   "tokens_per_s": 1095.2656406795659,
+   "against_reference": 0.47999756577143554,
+   "step_ms": 29.216656500011595,
+   "prompt_s": 0.10949639000000388,
+   "prompt_against_reference": 0.8232200075267571,
+   "peak_gb": 14.013361152,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  },
+  {
+   "mode": "converted",
+   "batch": 128,
+   "tokens_per_s": 3831.641848055612,
+   "against_reference": 0.509702420624563,
+   "step_ms": 33.406044999992446,
+   "prompt_s": 0.37021007999999256,
+   "prompt_against_reference": 0.9388184595082248,
+   "peak_gb": 16.4450048,
+   "passes": 49,
+   "passes_with_the_reference_bits": 49,
+   "passes_differing_between_the_two_runs": 0
+  }
+ ]
+}

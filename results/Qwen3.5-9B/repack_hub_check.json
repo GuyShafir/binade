@@ -1,0 +1,48 @@
+{
+ "packed": "Binade/Qwen3.5-9B",
+ "mode": "check",
+ "decoder": "numpy",
+ "gpus": [],
+ "jobs": null,
+ "stream": true,
+ "runs": 1,
+ "complete": true,
+ "files": 4,
+ "bytes": 19306310880,
+ "seconds": 312.7153603070001,
+ "all_match_source_sha256": true,
+ "results": [
+  {
+   "file": "model.safetensors-00001-of-00004.safetensors",
+   "bytes": 5276436216,
+   "sha256": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e",
+   "exact": true,
+   "seconds": 311.75995923699975,
+   "gpu": null
+  },
+  {
+   "file": "model.safetensors-00002-of-00004.safetensors",
+   "bytes": 5335161512,
+   "sha256": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330",
+   "exact": true,
+   "seconds": 311.1267089820003,
+   "gpu": null
+  },
+  {
+   "file": "model.safetensors-00003-of-00004.safetensors",
+   "bytes": 5368717440,
+   "sha256": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec",
+   "exact": true,
+   "seconds": 309.4649465369994,
+   "gpu": null
+  },
+  {
+   "file": "model.safetensors-00004-of-00004.safetensors",
+   "bytes": 3325995712,
+   "sha256": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6",
+   "exact": true,
+   "seconds": 169.96943408900097,
+   "gpu": null
+  }
+ ]
+}
